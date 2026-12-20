@@ -710,6 +710,530 @@ function BufferWalArchSvg() {
   );
 }
 
+function HotColdTieringSvg() {
+  return (
+    <svg
+      viewBox="0 0 760 296"
+      className="w-full h-auto block"
+      role="img"
+      aria-label="20TBデータベースにおけるHot層（RDBMS 2TB）とCold層（Parquet + OLAP 18TB）の階層化アーキテクチャ図"
+    >
+      <defs>
+        <marker id="arr-hct-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 8 5 L 0 9 z" fill={C.warn} />
+        </marker>
+        <marker id="arr-hct-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 8 5 L 0 9 z" fill={C.mysql} />
+        </marker>
+      </defs>
+
+      {/* Left: Hot OLTP Tier */}
+      <rect x="12" y="12" width="278" height="272" rx="10" fill={C.l1} stroke={C.l1s} />
+      <rect x="24" y="24" width="144" height="24" rx="5" fill={C.okSoft} stroke={C.ok} />
+      <text x="96" y="40" textAnchor="middle" fontSize="11" fontWeight="700" fill={C.ok}>
+        Hot 層: RDBMS (OLTP)
+      </text>
+      <text x="176" y="40" fontSize="10.5" fontWeight="600" fill={C.t1}>
+        直近13ヶ月 (2.0 TB)
+      </text>
+
+      {/* RAM Working Set */}
+      <rect x="24" y="58" width="254" height="78" rx="7" fill={C.pgSoft} stroke={C.pg} />
+      <text x="151" y="76" textAnchor="middle" fontSize="10.5" fontWeight="700" fill={C.pg}>
+        RAM 512 GB (Buffer Pool / shared_buffers)
+      </text>
+      <text x="151" y="94" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        直近30〜60日のHotページがメモリ常駐
+      </text>
+      <text x="151" y="110" textAnchor="middle" fontSize="9.5" fontWeight="600" fill={C.ok}>
+        キャッシュヒット率 &gt; 99.5% / 応答 &lt; 5ms
+      </text>
+      <text x="151" y="126" textAnchor="middle" fontSize="9" fill={C.t2}>
+        ACID 更新・一意制約・即時照会を担当
+      </text>
+
+      {/* Hot SSD Partitions */}
+      <rect x="24" y="148" width="254" height="88" rx="7" fill={C.l2} stroke={C.l2s} />
+      <text x="151" y="167" textAnchor="middle" fontSize="10.5" fontWeight="700" fill={C.t1}>
+        月次パーティション (NVMe / SSD)
+      </text>
+      {[
+        { x: 34, label: 'p_2504', hot: false },
+        { x: 115, label: '... (11ヶ月)', hot: false },
+        { x: 196, label: 'p_2604', hot: true },
+      ].map((p) => (
+        <g key={p.label}>
+          <rect
+            x={p.x}
+            y="177"
+            width="72"
+            height="26"
+            rx="4"
+            fill={p.hot ? C.okSoft : C.l1}
+            stroke={p.hot ? C.ok : C.l1s}
+          />
+          <text
+            x={p.x + 36}
+            y="194"
+            textAnchor="middle"
+            fontSize="9.5"
+            fontFamily="monospace"
+            fontWeight={p.hot ? '700' : '500'}
+            fill={p.hot ? C.ok : C.t2}
+          >
+            {p.label}
+          </text>
+        </g>
+      ))}
+      <text x="151" y="222" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        tenants / billing_headers / 最新明細のみ保持
+      </text>
+
+      <text x="151" y="266" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        過去18TBを切り離しメモリスラッシングを防止
+      </text>
+
+      {/* Center: Lifecycle Pipeline */}
+      <line x1="290" y1="148" x2="313" y2="148" stroke={C.warn} strokeWidth="2" markerEnd="url(#arr-hct-w)" />
+
+      <rect x="318" y="76" width="124" height="144" rx="8" fill={C.warnSoft} stroke={C.warn} strokeWidth="1.4" />
+      <text x="380" y="96" textAnchor="middle" fontSize="10.5" fontWeight="700" fill={C.warn}>
+        月次退避パイプライン
+      </text>
+      <text x="380" y="116" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fill={C.t1}>
+        1. DETACH/EXCHANGE
+      </text>
+      <text x="380" y="134" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        2. Parquet 圧縮出力
+      </text>
+      <text x="380" y="152" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        3. 件数・SUM 検算
+      </text>
+      <text x="380" y="170" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        4. 台帳ステータス更新
+      </text>
+      <text x="380" y="188" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fill={C.t1}>
+        5. 旧テーブル DROP
+      </text>
+      <text x="380" y="207" textAnchor="middle" fontSize="9" fontWeight="600" fill={C.ok}>
+        (Dead Tuple ゼロ)
+      </text>
+
+      <line x1="442" y1="148" x2="465" y2="148" stroke={C.mysql} strokeWidth="2" markerEnd="url(#arr-hct-m)" />
+
+      {/* Right: Cold Analytical Tier */}
+      <rect x="470" y="12" width="278" height="272" rx="10" fill={C.l1} stroke={C.l1s} />
+      <rect x="482" y="24" width="152" height="24" rx="5" fill={C.mysqlSoft} stroke={C.mysql} />
+      <text x="558" y="40" textAnchor="middle" fontSize="11" fontWeight="700" fill={C.mysql}>
+        Cold 層: Parquet + OLAP
+      </text>
+      <text x="642" y="40" fontSize="10.5" fontWeight="600" fill={C.t1}>
+        18 TB → 約 3 TB
+      </text>
+
+      {/* Object Storage */}
+      <rect x="482" y="58" width="254" height="78" rx="7" fill={C.l2} stroke={C.mysql} />
+      <text x="609" y="76" textAnchor="middle" fontSize="10.5" fontWeight="700" fill={C.mysql}>
+        S3 / GCS (Apache Parquet + ZSTD)
+      </text>
+      <text x="609" y="94" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fill={C.t1}>
+        year=2023/month=04/part-*.parquet
+      </text>
+      <text x="609" y="110" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        B-Tree索引ゼロ ＋ 列辞書 / RLE エンコード
+      </text>
+      <text x="609" y="126" textAnchor="middle" fontSize="9.5" fontWeight="600" fill={C.ok}>
+        サイズ 約1/6・保存単価はSSDの約1/8
+      </text>
+
+      {/* Columnar OLAP Engine */}
+      <rect x="482" y="148" width="254" height="88" rx="7" fill={C.mysqlSoft} stroke={C.mysql} />
+      <text x="609" y="168" textAnchor="middle" fontSize="10.5" fontWeight="700" fill={C.t1}>
+        BigQuery / Athena / DuckDB / ClickHouse
+      </text>
+      <text x="609" y="187" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        必要な列 (tenant_id, amount) だけ抽出読取
+      </text>
+      <text x="609" y="205" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        並列スキャンで数年分の集計を数秒〜数十秒処理
+      </text>
+      <text x="609" y="223" textAnchor="middle" fontSize="9.5" fontWeight="600" fill={C.mysql}>
+        本番 RDBMS の CPU / IOPS 消費は完全にゼロ
+      </text>
+
+      <text x="609" y="266" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        長期監査・経年分析をOLTPトランザクションから分離
+      </text>
+    </svg>
+  );
+}
+
+function BrinVsBtreeSvg() {
+  return (
+    <svg
+      viewBox="0 0 760 292"
+      className="w-full h-auto block"
+      role="img"
+      aria-label="50億行の時系列テーブルにおけるB-Treeインデックス（約107GB）とPostgreSQL BRINインデックス（約30MB）の構造比較図"
+    >
+      {/* Top: Standard B-Tree */}
+      <rect x="12" y="12" width="736" height="126" rx="10" fill={C.l1} stroke={C.l1s} />
+      <rect x="26" y="24" width="204" height="22" rx="5" fill={C.warnSoft} stroke={C.warn} />
+      <text x="128" y="39" textAnchor="middle" fontSize="11" fontWeight="700" fill={C.warn}>
+        通常の B-Tree Index (created_at)
+      </text>
+      <text x="242" y="39" fontSize="11" fill={C.t2}>
+        50億行すべての (値, CTID) を保持 → インデックス単体で 約 107 GB
+      </text>
+
+      <rect x="190" y="54" width="190" height="22" rx="4" fill={C.l3} stroke={C.l3s} />
+      <text x="285" y="69" textAnchor="middle" fontSize="10" fontWeight="600" fill={C.t1}>
+        Root / Branch (数万ページ)
+      </text>
+
+      {[
+        { x: 26, title: 'Leaf #1', body: '04-01 00:00 → (0,1)' },
+        { x: 158, title: 'Leaf #2', body: '04-01 00:01 → (0,9)' },
+        { x: 290, title: '... (約1,390万枚)', body: '全50億行のポインタ群' },
+        { x: 422, title: 'Leaf #13.9M', body: '04-30 23:59 → (9M,4)' },
+      ].map((leaf) => (
+        <g key={leaf.title}>
+          <rect x={leaf.x} y="84" width="124" height="42" rx="5" fill={C.l2} stroke={C.l2s} />
+          <text x={leaf.x + 62} y="101" textAnchor="middle" fontSize="10" fontWeight="700" fill={C.t1}>
+            {leaf.title}
+          </text>
+          <text x={leaf.x + 62} y="117" textAnchor="middle" fontSize="9" fontFamily="monospace" fill={C.t2}>
+            {leaf.body}
+          </text>
+        </g>
+      ))}
+
+      <rect x="562" y="54" width="172" height="72" rx="7" fill={C.warnSoft} stroke={C.warn} />
+      <text x="648" y="74" textAnchor="middle" fontSize="11" fontWeight="700" fill={C.warn}>
+        容量: 約 107 GB
+      </text>
+      <text x="648" y="92" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        shared_buffers を大量圧迫
+      </text>
+      <text x="648" y="109" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        INSERT ごとにリーフ更新＋WAL
+      </text>
+
+      {/* Bottom: PostgreSQL BRIN */}
+      <rect x="12" y="150" width="736" height="130" rx="10" fill={C.l1} stroke={C.l1s} />
+      <rect x="26" y="162" width="236" height="22" rx="5" fill={C.okSoft} stroke={C.ok} />
+      <text x="144" y="177" textAnchor="middle" fontSize="11" fontWeight="700" fill={C.ok}>
+        PostgreSQL BRIN (pages_per_range=128)
+      </text>
+      <text x="274" y="177" fontSize="11" fill={C.t2}>
+        連続128ページ (1MB区間) ごとの最小・最大値のみ記録 → 約 30 MB
+      </text>
+
+      {[
+        {
+          x: 26,
+          title: 'Range #0 (pg 0..127)',
+          minmax: 'min: 04-01 / max: 04-09',
+          status: '対象外 → 1MB丸ごとSKIP',
+          hit: false,
+        },
+        {
+          x: 202,
+          title: 'Range #1 (pg 128..255)',
+          minmax: 'min: 04-10 / max: 04-18',
+          status: '一致 → この1MBのみ走査',
+          hit: true,
+        },
+        {
+          x: 378,
+          title: 'Range #2 (pg 256..383)',
+          minmax: 'min: 04-19 / max: 04-27',
+          status: '対象外 → 1MB丸ごとSKIP',
+          hit: false,
+        },
+      ].map((r) => (
+        <g key={r.title}>
+          <rect
+            x={r.x}
+            y="196"
+            width="166"
+            height="70"
+            rx="6"
+            fill={r.hit ? C.okSoft : C.l2}
+            stroke={r.hit ? C.ok : C.l2s}
+            strokeWidth={r.hit ? '1.8' : '1'}
+            opacity={r.hit ? 1 : 0.72}
+          />
+          <text x={r.x + 83} y="215" textAnchor="middle" fontSize="10" fontWeight="700" fill={r.hit ? C.ok : C.t1}>
+            {r.title}
+          </text>
+          <text x={r.x + 83} y="233" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fill={C.t1}>
+            {r.minmax}
+          </text>
+          <text x={r.x + 83} y="252" textAnchor="middle" fontSize="9.5" fontWeight="600" fill={r.hit ? C.ok : C.t3}>
+            {r.status}
+          </text>
+        </g>
+      ))}
+
+      <rect x="562" y="196" width="172" height="70" rx="7" fill={C.okSoft} stroke={C.ok} />
+      <text x="648" y="215" textAnchor="middle" fontSize="11" fontWeight="700" fill={C.ok}>
+        容量: 約 30 MB (1/3,500)
+      </text>
+      <text x="648" y="233" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        メモリに100%常駐・更新極小
+      </text>
+      <text x="648" y="251" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        物理格納順の相関 (&gt;0.95) が前提
+      </text>
+    </svg>
+  );
+}
+
+function PartitionDropVsDeleteSvg() {
+  return (
+    <svg
+      viewBox="0 0 760 296"
+      className="w-full h-auto block"
+      role="img"
+      aria-label="3億行の大量DELETEとパーティション切り離し（DETACH / DROP PARTITION）の運用負荷比較図"
+    >
+      <defs>
+        <marker id="arr-pdd-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 8 5 L 0 9 z" fill={C.danger} />
+        </marker>
+        <marker id="arr-pdd-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 8 5 L 0 9 z" fill={C.ok} />
+        </marker>
+      </defs>
+
+      {/* Left: Massive DELETE */}
+      <rect x="12" y="12" width="358" height="272" rx="10" fill={C.l1} stroke={C.l1s} />
+      <rect x="24" y="24" width="176" height="24" rx="5" fill={C.dangerSoft} stroke={C.danger} />
+      <text x="112" y="40" textAnchor="middle" fontSize="11" fontWeight="700" fill={C.danger}>
+        禁忌: 大量 DELETE (3億行)
+      </text>
+      <text x="210" y="40" fontSize="10.5" fontWeight="600" fill={C.t1}>
+        行単位のトランザクション更新
+      </text>
+
+      <rect x="28" y="62" width="326" height="54" rx="7" fill={C.dangerSoft} stroke={C.danger} />
+      <text x="191" y="82" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill={C.danger}>
+        DELETE FROM events WHERE created_at &lt; &apos;2025-01-01&apos;
+      </text>
+      <text x="191" y="101" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        3億行を走査して行ロック保持 → オンライン更新が詰まる
+      </text>
+
+      <line x1="191" y1="116" x2="191" y2="130" stroke={C.danger} strokeWidth="1.8" markerEnd="url(#arr-pdd-d)" />
+
+      <rect x="28" y="134" width="326" height="56" rx="7" fill={C.l2} stroke={C.warn} />
+      <text x="191" y="154" textAnchor="middle" fontSize="10" fontWeight="700" fill={C.warn}>
+        Undoログ爆発 / 3億個の Dead Tuple ＋ WAL 60GB超
+      </text>
+      <text x="191" y="173" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        レプリカが3億行の削除再生に追われ数時間の遅延発生
+      </text>
+
+      <line x1="191" y1="190" x2="191" y2="204" stroke={C.danger} strokeWidth="1.8" markerEnd="url(#arr-pdd-d)" />
+
+      <rect x="28" y="208" width="326" height="58" rx="7" fill={C.l2} stroke={C.danger} strokeDasharray="4 2" />
+      <text x="191" y="229" textAnchor="middle" fontSize="10" fontWeight="700" fill={C.danger}>
+        OS上のディスク空き容量は 0 GB 回復 (内部断片化のみ)
+      </text>
+      <text x="191" y="248" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        直後の巨大 Autovacuum / Purge が数日間 I/O 帯域を圧迫
+      </text>
+
+      {/* Right: Partition Detach / Drop */}
+      <rect x="390" y="12" width="358" height="272" rx="10" fill={C.l1} stroke={C.l1s} />
+      <rect x="402" y="24" width="196" height="24" rx="5" fill={C.okSoft} stroke={C.ok} />
+      <text x="500" y="40" textAnchor="middle" fontSize="11" fontWeight="700" fill={C.ok}>
+        定石: パーティション切り離し
+      </text>
+      <text x="608" y="40" fontSize="10.5" fontWeight="600" fill={C.t1}>
+        ファイル単位の即時解放
+      </text>
+
+      <rect x="406" y="62" width="326" height="54" rx="7" fill={C.okSoft} stroke={C.ok} />
+      <text x="569" y="81" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill={C.ok}>
+        PG: DETACH PARTITION events_202412 CONCURRENTLY
+      </text>
+      <text x="569" y="100" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill={C.t1}>
+        MySQL: ALTER TABLE events DROP PARTITION p_202412
+      </text>
+
+      <line x1="569" y1="116" x2="569" y2="130" stroke={C.ok} strokeWidth="1.8" markerEnd="url(#arr-pdd-ok)" />
+
+      <rect x="406" y="134" width="326" height="56" rx="7" fill={C.l2} stroke={C.ok} />
+      <text x="569" y="154" textAnchor="middle" fontSize="10" fontWeight="700" fill={C.t1}>
+        カタログ更新＋個別ファイル削除 (OS unlink) のみ
+      </text>
+      <text x="569" y="173" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        Undo / Dead Tuple ゼロ・WAL 数KB・レプリカ遅延ゼロ
+      </text>
+
+      <line x1="569" y1="190" x2="569" y2="204" stroke={C.ok} strokeWidth="1.8" markerEnd="url(#arr-pdd-ok)" />
+
+      <rect x="406" y="208" width="326" height="58" rx="7" fill={C.okSoft} stroke={C.ok} />
+      <text x="569" y="229" textAnchor="middle" fontSize="10" fontWeight="700" fill={C.ok}>
+        数百GBのストレージ領域が即座にOSへ100%返却
+      </text>
+      <text x="569" y="248" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        所要時間: 数十ミリ秒〜数秒 (本番トラフィック無停止)
+      </text>
+    </svg>
+  );
+}
+
+function CloudStorageArchSvg() {
+  return (
+    <svg
+      viewBox="0 0 760 306"
+      className="w-full h-auto block"
+      role="img"
+      aria-label="ディスク直結型（RDS / Cloud SQL）と分散ログストレージ型（Aurora / AlloyDB）のI/Oおよびレプリケーション構造比較図"
+    >
+      <defs>
+        <marker id="arr-csa-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 8 5 L 0 9 z" fill={C.warn} />
+        </marker>
+        <marker id="arr-csa-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 8 5 L 0 9 z" fill={C.ok} />
+        </marker>
+        <marker id="arr-csa-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 8 5 L 0 9 z" fill={C.mysql} />
+        </marker>
+      </defs>
+
+      {/* Left: Block-Attached Managed DB */}
+      <rect x="12" y="12" width="358" height="282" rx="10" fill={C.l1} stroke={C.l1s} />
+      <rect x="24" y="24" width="214" height="24" rx="5" fill={C.warnSoft} stroke={C.warn} />
+      <text x="131" y="40" textAnchor="middle" fontSize="11" fontWeight="700" fill={C.warn}>
+        ディスク直結型 (RDS / Cloud SQL)
+      </text>
+      <text x="248" y="40" fontSize="10.5" fontWeight="600" fill={C.t1}>
+        ページ＋ログ二重書出
+      </text>
+
+      <rect x="28" y="60" width="150" height="58" rx="7" fill={C.l2} stroke={C.l2s} />
+      <text x="103" y="82" textAnchor="middle" fontSize="10.5" fontWeight="700" fill={C.t1}>
+        Primary Compute
+      </text>
+      <text x="103" y="100" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        Dirty Page + WAL 生成
+      </text>
+
+      <rect x="204" y="60" width="150" height="58" rx="7" fill={C.l2} stroke={C.l2s} />
+      <text x="279" y="82" textAnchor="middle" fontSize="10.5" fontWeight="700" fill={C.t1}>
+        Read Replica
+      </text>
+      <text x="279" y="100" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        WAL/Binlog 全量再実行
+      </text>
+
+      <line x1="178" y1="89" x2="199" y2="89" stroke={C.warn} strokeWidth="1.6" markerEnd="url(#arr-csa-w)" />
+
+      {/* Heavy vertical page+log flushes */}
+      <line x1="103" y1="118" x2="103" y2="173" stroke={C.warn} strokeWidth="2.4" markerEnd="url(#arr-csa-w)" />
+      <text x="111" y="142" fontSize="8.8" fontWeight="600" fill={C.warn}>
+        Doublewrite / FPW
+      </text>
+      <text x="111" y="156" fontSize="8.8" fill={C.t2}>
+        + 8KB/16KB Page書出
+      </text>
+
+      <line x1="279" y1="118" x2="279" y2="173" stroke={C.warn} strokeWidth="2" markerEnd="url(#arr-csa-w)" />
+      <text x="287" y="149" fontSize="8.8" fill={C.t2}>
+        100%書込I/O再現
+      </text>
+
+      <rect x="28" y="178" width="150" height="72" rx="7" fill={C.warnSoft} stroke={C.warn} />
+      <text x="103" y="198" textAnchor="middle" fontSize="10" fontWeight="700" fill={C.t1}>
+        専有 EBS / PD (20TB)
+      </text>
+      <text x="103" y="216" textAnchor="middle" fontSize="9" fill={C.warn}>
+        Multi-AZ ブロック同期複製
+      </text>
+      <text x="103" y="233" textAnchor="middle" fontSize="9" fill={C.t2}>
+        MB/s・IOPS 上限に注意
+      </text>
+
+      <rect x="204" y="178" width="150" height="72" rx="7" fill={C.l2} stroke={C.l2s} />
+      <text x="279" y="198" textAnchor="middle" fontSize="10" fontWeight="700" fill={C.t1}>
+        別 EBS / PD (20TB)
+      </text>
+      <text x="279" y="216" textAnchor="middle" fontSize="9" fill={C.t2}>
+        独立した20TBボリューム
+      </text>
+      <text x="279" y="233" textAnchor="middle" fontSize="9" fill={C.t3}>
+        増設にデータ復元時間
+      </text>
+
+      <text x="191" y="276" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        書き込み増幅大 / 検証用20TB複製にスナップショット復元が必要
+      </text>
+
+      {/* Right: Log-Structured Shared Cloud Storage */}
+      <rect x="390" y="12" width="358" height="282" rx="10" fill={C.l1} stroke={C.l1s} />
+      <rect x="402" y="24" width="228" height="24" rx="5" fill={C.okSoft} stroke={C.ok} />
+      <text x="516" y="40" textAnchor="middle" fontSize="11" fontWeight="700" fill={C.ok}>
+        分散ログ型 (Aurora / AlloyDB)
+      </text>
+      <text x="640" y="40" fontSize="10.5" fontWeight="600" fill={C.t1}>
+        WAL差分のみ転送
+      </text>
+
+      <rect x="406" y="60" width="150" height="58" rx="7" fill={C.pgSoft} stroke={C.pg} />
+      <text x="481" y="82" textAnchor="middle" fontSize="10.5" fontWeight="700" fill={C.pg}>
+        Writer Compute
+      </text>
+      <text x="481" y="100" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        データページ書出し不要
+      </text>
+
+      <rect x="582" y="60" width="150" height="58" rx="7" fill={C.mysqlSoft} stroke={C.mysql} />
+      <text x="657" y="82" textAnchor="middle" fontSize="10.5" fontWeight="700" fill={C.mysql}>
+        Reader Compute 群
+      </text>
+      <text x="657" y="100" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        書込再生ゼロ (遅延~20ms)
+      </text>
+
+      <line x1="556" y1="89" x2="577" y2="89" stroke={C.mysql} strokeWidth="1.6" markerEnd="url(#arr-csa-m)" />
+
+      {/* Slim log stream down, cache-miss page read up */}
+      <line x1="481" y1="118" x2="481" y2="173" stroke={C.ok} strokeWidth="2.2" markerEnd="url(#arr-csa-ok)" />
+      <text x="489" y="142" fontSize="8.8" fontWeight="700" fill={C.ok}>
+        WAL/Redo差分のみ
+      </text>
+      <text x="489" y="156" fontSize="8.8" fill={C.t2}>
+        (Doublewrite/FPW消滅)
+      </text>
+
+      <line x1="657" y1="176" x2="657" y2="123" stroke={C.mysql} strokeWidth="1.6" strokeDasharray="4 2" markerEnd="url(#arr-csa-m)" />
+      <text x="664" y="149" fontSize="8.8" fill={C.t2}>
+        ミス時NW読取
+      </text>
+
+      <rect x="406" y="178" width="326" height="72" rx="7" fill={C.okSoft} stroke={C.ok} />
+      <text x="569" y="198" textAnchor="middle" fontSize="10.5" fontWeight="700" fill={C.ok}>
+        3 AZ × 6コピー共有分散ストレージ (20TB)
+      </text>
+      <text x="569" y="216" textAnchor="middle" fontSize="9.5" fill={C.t1}>
+        4/6 Quorum 書込・ストレージ側でログからページを非同期合成
+      </text>
+      <text x="569" y="233" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        Reader即時増設・20TB Fast Clone (Copy-on-Write) が数分で完了
+      </text>
+
+      <text x="569" y="276" textAnchor="middle" fontSize="9.5" fill={C.t2}>
+        書込帯域 1/5 以下 / キャッシュミス時のNW読取遅延とI/O課金に注意
+      </text>
+    </svg>
+  );
+}
+
 const FIGURE_MAP: Record<string, () => ReactNode> = {
   'clustered-vs-heap': () => <ClusteredVsHeapSvg />,
   'uuid-page-split': () => <UuidPageSplitSvg />,
@@ -717,6 +1241,10 @@ const FIGURE_MAP: Record<string, () => ReactNode> = {
   'mvcc-undo-vs-vacuum': () => <MvccUndoVsVacuumSvg />,
   'partition-pruning': () => <PartitionPruningSvg />,
   'buffer-wal-arch': () => <BufferWalArchSvg />,
+  'hot-cold-tiering': () => <HotColdTieringSvg />,
+  'brin-vs-btree': () => <BrinVsBtreeSvg />,
+  'partition-drop-vs-delete': () => <PartitionDropVsDeleteSvg />,
+  'cloud-storage-arch': () => <CloudStorageArchSvg />,
 };
 
 export function DbFigure({ figureId, caption }: DbFigureProps) {
