@@ -11,24 +11,39 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {
         name: 'Databasis - DB学習',
         short_name: 'Databasis',
         lang: 'ja',
         description:
           'MySQL 8.4 (InnoDB) と PostgreSQL 17 の内部構造・実行計画・大量データ処理を実測データと図解で学ぶアプリ',
-        theme_color: '#0f766e',
+        theme_color: '#1d4ed8',
         background_color: '#faf9f6',
         display: 'standalone',
         start_url: base,
         scope: base,
         icons: [
           {
-            src: 'icon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'any maskable',
+            src: 'pwa-64x64.png',
+            sizes: '64x64',
+            type: 'image/png',
+          },
+          {
+            src: 'pwa-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+          },
+          {
+            src: 'pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+          },
+          {
+            src: 'maskable-icon-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
           },
         ],
       },

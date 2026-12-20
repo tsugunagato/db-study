@@ -1,4 +1,4 @@
-import { Database, Monitor, Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import type { ResolvedTheme, ThemePreference } from '@/lib/theme';
 
 export interface AppHeaderProps {
@@ -28,9 +28,11 @@ export function AppHeader({
           href="#/"
           className="flex min-w-0 items-center gap-2.5 text-text no-underline transition-opacity hover:opacity-85"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
-            <Database className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <img
+            src={`${import.meta.env.BASE_URL}icon.svg`}
+            alt=""
+            className="h-8 w-8 shrink-0 rounded-lg"
+          />
           <div className="min-w-0">
             <div className="truncate text-base font-bold tracking-tight text-text">
               Databasis
