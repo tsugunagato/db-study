@@ -73,7 +73,7 @@ export function BottomNav({ route }: BottomNavProps) {
               key={item.id}
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] no-underline transition-colors ${
+              className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] no-underline transition-colors ${
                 active
                   ? 'font-semibold text-primary'
                   : 'font-medium text-text-muted hover:text-text'

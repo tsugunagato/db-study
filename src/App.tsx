@@ -58,7 +58,7 @@ export function App() {
         onCycleTheme={cycleTheme}
       />
       <main
-        className={`mx-auto w-full px-4 pt-5 pb-24 ${
+        className={`mx-auto w-full px-4 pt-5 pb-20 ${
           isWide ? 'max-w-5xl' : 'max-w-2xl'
         }`}
       >

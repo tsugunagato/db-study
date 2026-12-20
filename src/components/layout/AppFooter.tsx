@@ -1,7 +1,7 @@
 export function AppFooter() {
   return (
-    <footer className="mt-12 border-t border-border bg-surface/60 px-4 pt-6 pb-24 text-xs text-text-muted">
-      <div className="mx-auto flex max-w-5xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <footer className="mt-10 border-t border-border pt-5 pb-2 text-xs text-text-muted">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="leading-relaxed">
           MySQL 8.4 (InnoDB) / PostgreSQL 17 公式ドキュメント準拠。ベンチマーク実測値は
           <code className="mx-1 rounded bg-surface-2 px-1 py-0.5 font-mono text-[11px] text-text">
