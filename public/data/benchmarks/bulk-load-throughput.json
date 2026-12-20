@@ -12,24 +12,24 @@
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
       "provenance": "docker-measured",
-      "executionTimeMs": 1669.93,
-      "pagesOrRowsSummary": "5,000 rows in 5,000 statements (2,994 rows/sec)",
-      "primaryBottleneck": "Auto-commit 1-row INSERT × 5,000 — 1669.93 ms (100%)",
-      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"ModifyTable\",\n      \"Operation\": \"Insert\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Relation Name\": \"bulk_staging\",\n      \"Alias\": \"bulk_staging\",\n      \"Startup Cost\": 0,\n      \"Total Cost\": 0.01,\n      \"Plan Rows\": 0,\n      \"Plan Width\": 0,\n      \"Actual Startup Time\": 0.006,\n      \"Actual Total Time\": 0.007,\n      \"Actual Rows\": 0,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 1,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Result\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Startup Cost\": 0,\n          \"Total Cost\": 0.01,\n          \"Plan Rows\": 1,\n          \"Plan Width\": 52,\n          \"Actual Startup Time\": 0.001,\n          \"Actual Total Time\": 0.001,\n          \"Actual Rows\": 1,\n          \"Actual Loops\": 1,\n          \"Shared Hit Blocks\": 0,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.008,\n    \"Triggers\": [],\n    \"Execution Time\": 0.012\n  }\n]",
+      "executionTimeMs": 1603.06,
+      "pagesOrRowsSummary": "5,000 rows in 5,000 statements (3,119 rows/sec)",
+      "primaryBottleneck": "Auto-commit 1-row INSERT × 5,000 — 1603.06 ms (100%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"ModifyTable\",\n      \"Operation\": \"Insert\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Relation Name\": \"bulk_staging\",\n      \"Alias\": \"bulk_staging\",\n      \"Startup Cost\": 0,\n      \"Total Cost\": 0.01,\n      \"Plan Rows\": 0,\n      \"Plan Width\": 0,\n      \"Actual Startup Time\": 0.007,\n      \"Actual Total Time\": 0.007,\n      \"Actual Rows\": 0,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 1,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Result\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Startup Cost\": 0,\n          \"Total Cost\": 0.01,\n          \"Plan Rows\": 1,\n          \"Plan Width\": 52,\n          \"Actual Startup Time\": 0.001,\n          \"Actual Total Time\": 0.001,\n          \"Actual Rows\": 1,\n          \"Actual Loops\": 1,\n          \"Shared Hit Blocks\": 0,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.008,\n    \"Triggers\": [],\n    \"Execution Time\": 0.012\n  }\n]",
       "nodes": [
         {
           "id": "0",
           "operation": "Auto-commit INSERT Loop (×5,000)",
           "relation": "bulk_staging",
-          "actualTimeMs": 1669.93,
-          "selfTimeMs": 1669.93,
+          "actualTimeMs": 1603.06,
+          "selfTimeMs": 1603.06,
           "pctOfTotal": 100,
           "estimatedRows": 5000,
           "actualRows": 5000,
           "isBottleneck": true,
           "badges": [
             "5,000 commits",
-            "2,994 rows/s"
+            "3,119 rows/s"
           ],
           "children": [
             {
@@ -68,31 +68,31 @@
       "metrics": {
         "rowsLoaded": 5000,
         "statements": 5000,
-        "rowsPerSec": 2994
+        "rowsPerSec": 3119
       }
     },
     "mysql": {
       "engine": "mysql",
       "version": "MySQL 8.4.13",
       "provenance": "docker-measured",
-      "executionTimeMs": 3304.26,
-      "pagesOrRowsSummary": "5,000 rows in 5,000 statements (1,513 rows/sec)",
-      "primaryBottleneck": "Auto-commit 1-row INSERT × 5,000 — 3304.26 ms (100%)",
-      "rawExplain": "Measured 5000 individual auto-commit INSERT statements (5-run median: 3304.26 ms, 1,513 rows/sec).",
+      "executionTimeMs": 3149.02,
+      "pagesOrRowsSummary": "5,000 rows in 5,000 statements (1,588 rows/sec)",
+      "primaryBottleneck": "Auto-commit 1-row INSERT × 5,000 — 3149.02 ms (100%)",
+      "rawExplain": "Measured 5000 individual auto-commit INSERT statements (5-run median: 3149.02 ms, 1,588 rows/sec).",
       "nodes": [
         {
           "id": "0",
           "operation": "Auto-commit INSERT Loop (×5,000)",
           "relation": "bulk_staging",
-          "actualTimeMs": 3304.26,
-          "selfTimeMs": 3304.26,
+          "actualTimeMs": 3149.02,
+          "selfTimeMs": 3149.02,
           "pctOfTotal": 100,
           "estimatedRows": 5000,
           "actualRows": 5000,
           "isBottleneck": true,
           "badges": [
             "5,000 commits",
-            "1,513 rows/s"
+            "1,588 rows/s"
           ],
           "children": []
         }
@@ -100,7 +100,7 @@
       "metrics": {
         "rowsLoaded": 5000,
         "statements": 5000,
-        "rowsPerSec": 1513
+        "rowsPerSec": 1588
       }
     }
   },
@@ -112,32 +112,32 @@
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
       "provenance": "docker-measured",
-      "executionTimeMs": 17.72,
-      "pagesOrRowsSummary": "5,000 rows in 10 batched statements (282,167 rows/sec)",
-      "primaryBottleneck": "Batched Multi-Row INSERT (500 rows/stmt) — 17.72 ms (100%)",
-      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"ModifyTable\",\n      \"Operation\": \"Insert\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Relation Name\": \"bulk_staging\",\n      \"Alias\": \"bulk_staging\",\n      \"Startup Cost\": 0,\n      \"Total Cost\": 6.25,\n      \"Plan Rows\": 0,\n      \"Plan Width\": 0,\n      \"Actual Startup Time\": 0.621,\n      \"Actual Total Time\": 0.622,\n      \"Actual Rows\": 0,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 506,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 6,\n      \"Shared Written Blocks\": 8,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Values Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Alias\": \"*VALUES*\",\n          \"Startup Cost\": 0,\n          \"Total Cost\": 6.25,\n          \"Plan Rows\": 500,\n          \"Plan Width\": 52,\n          \"Actual Startup Time\": 0.002,\n          \"Actual Total Time\": 0.189,\n          \"Actual Rows\": 500,\n          \"Actual Loops\": 1,\n          \"Shared Hit Blocks\": 0,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.107,\n    \"Triggers\": [],\n    \"Execution Time\": 0.63\n  }\n]",
+      "executionTimeMs": 17.24,
+      "pagesOrRowsSummary": "5,000 rows in 10 batched statements (290,023 rows/sec)",
+      "primaryBottleneck": "Batched Multi-Row INSERT (500 rows/stmt) — 17.24 ms (100%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"ModifyTable\",\n      \"Operation\": \"Insert\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Relation Name\": \"bulk_staging\",\n      \"Alias\": \"bulk_staging\",\n      \"Startup Cost\": 0,\n      \"Total Cost\": 6.25,\n      \"Plan Rows\": 0,\n      \"Plan Width\": 0,\n      \"Actual Startup Time\": 0.597,\n      \"Actual Total Time\": 0.598,\n      \"Actual Rows\": 0,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 506,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 6,\n      \"Shared Written Blocks\": 8,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Values Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Alias\": \"*VALUES*\",\n          \"Startup Cost\": 0,\n          \"Total Cost\": 6.25,\n          \"Plan Rows\": 500,\n          \"Plan Width\": 52,\n          \"Actual Startup Time\": 0.002,\n          \"Actual Total Time\": 0.185,\n          \"Actual Rows\": 500,\n          \"Actual Loops\": 1,\n          \"Shared Hit Blocks\": 0,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.103,\n    \"Triggers\": [],\n    \"Execution Time\": 0.605\n  }\n]",
       "nodes": [
         {
           "id": "0",
           "operation": "Single-TX Batched INSERT (10 × 500 rows)",
           "relation": "bulk_staging",
-          "actualTimeMs": 17.72,
-          "selfTimeMs": 17.72,
+          "actualTimeMs": 17.24,
+          "selfTimeMs": 17.24,
           "pctOfTotal": 100,
           "estimatedRows": 5000,
           "actualRows": 5000,
           "isBottleneck": true,
           "badges": [
             "1 commit",
-            "282,167 rows/s"
+            "290,023 rows/s"
           ],
           "children": [
             {
               "id": "0.0",
               "operation": "ModifyTable",
-              "actualTimeMs": 0.62,
-              "selfTimeMs": 0.43,
-              "pctOfTotal": 68.3,
+              "actualTimeMs": 0.6,
+              "selfTimeMs": 0.41,
+              "pctOfTotal": 67.2,
               "estimatedRows": 0,
               "actualRows": 0,
               "isBottleneck": false,
@@ -148,7 +148,7 @@
                   "operation": "Values Scan",
                   "actualTimeMs": 0.19,
                   "selfTimeMs": 0.19,
-                  "pctOfTotal": 30.2,
+                  "pctOfTotal": 31.1,
                   "estimatedRows": 500,
                   "actualRows": 500,
                   "isBottleneck": false,
@@ -168,32 +168,32 @@
       "metrics": {
         "rowsLoaded": 5000,
         "statements": 10,
-        "rowsPerSec": 282167,
-        "speedupRatio": 94.2
+        "rowsPerSec": 290023,
+        "speedupRatio": 93
       }
     },
     "mysql": {
       "engine": "mysql",
       "version": "MySQL 8.4.13",
       "provenance": "docker-measured",
-      "executionTimeMs": 35.73,
-      "pagesOrRowsSummary": "5,000 rows in 10 batched statements (139,938 rows/sec)",
-      "primaryBottleneck": "Batched Multi-Row INSERT (500 rows/stmt) — 35.73 ms (100%)",
-      "rawExplain": "Measured 5000 rows in 10 multi-row INSERT statements inside 1 transaction (5-run median: 35.73 ms, 139,938 rows/sec).",
+      "executionTimeMs": 32.99,
+      "pagesOrRowsSummary": "5,000 rows in 10 batched statements (151,561 rows/sec)",
+      "primaryBottleneck": "Batched Multi-Row INSERT (500 rows/stmt) — 32.99 ms (100%)",
+      "rawExplain": "Measured 5000 rows in 10 multi-row INSERT statements inside 1 transaction (5-run median: 32.99 ms, 151,561 rows/sec).",
       "nodes": [
         {
           "id": "0",
           "operation": "Single-TX Batched INSERT (10 × 500 rows)",
           "relation": "bulk_staging",
-          "actualTimeMs": 35.73,
-          "selfTimeMs": 35.73,
+          "actualTimeMs": 32.99,
+          "selfTimeMs": 32.99,
           "pctOfTotal": 100,
           "estimatedRows": 5000,
           "actualRows": 5000,
           "isBottleneck": true,
           "badges": [
             "1 commit",
-            "139,938 rows/s"
+            "151,561 rows/s"
           ],
           "children": []
         }
@@ -201,8 +201,8 @@
       "metrics": {
         "rowsLoaded": 5000,
         "statements": 10,
-        "rowsPerSec": 139938,
-        "speedupRatio": 92.5
+        "rowsPerSec": 151561,
+        "speedupRatio": 95.5
       }
     }
   },
