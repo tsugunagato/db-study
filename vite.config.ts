@@ -13,10 +13,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'db-study — MySQL & PostgreSQL Internals',
-        short_name: 'db-study',
+        name: 'Databasis - DB学習',
+        short_name: 'Databasis',
+        lang: 'ja',
         description:
-          'Interactive field guide to MySQL (InnoDB) and PostgreSQL internals, execution plans, and high-volume query tuning.',
+          'MySQL 8.4 (InnoDB) と PostgreSQL 17 の内部構造・実行計画・大量データ処理を実測データと図解で学ぶアプリ',
         theme_color: '#0f766e',
         background_color: '#faf9f6',
         display: 'standalone',

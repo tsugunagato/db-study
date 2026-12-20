@@ -33,10 +33,10 @@ export function AppHeader({
           </span>
           <div className="min-w-0">
             <div className="truncate text-base font-bold tracking-tight text-text">
-              db-study
+              Databasis
             </div>
             <div className="truncate text-[11px] leading-tight text-text-muted">
-              MySQL &amp; PostgreSQL 内部構造・大量データ帳
+              DB学習
             </div>
           </div>
         </a>
