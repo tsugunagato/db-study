@@ -1,0 +1,169 @@
+{
+  "id": "bulk-load-throughput",
+  "title": "バルクロード: 1件ずつINSERT vs バッチINSERT",
+  "category": "パーティショニングとバルク",
+  "chapterId": "ch4-partition-bulk",
+  "datasetSummary": "bulk_staging へ 1,500 行投入（個別自動コミット INSERT vs 500行/文の単一トランザクションバッチ）",
+  "before": {
+    "label": "1件ずつ個別 INSERT（自動コミット）",
+    "sql": "-- Executed 1,500 times individually (auto-commit)\nINSERT INTO bulk_staging (id, tenant_id, amount, created_at, payload)\nVALUES ($1, $2, $3, TIMESTAMP '2025-06-01 00:00:00', $4);",
+    "causalSummary": "1行挿入するたびに SQL 解析・実行計画・トランザクションコミットが発生し、実データ書き込み以外のオーバーヘッドが大半を占める。",
+    "postgres": {
+      "engine": "postgres",
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 315.81,
+      "pagesOrRowsSummary": "1,500 rows in 1,500 statements (4,750 rows/sec)",
+      "primaryBottleneck": "Auto-commit 1-row INSERT × 1,500 — 315.81 ms (100%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"ModifyTable\",\n      \"Operation\": \"Insert\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Relation Name\": \"bulk_staging\",\n      \"Alias\": \"bulk_staging\",\n      \"Startup Cost\": 0,\n      \"Total Cost\": 0.01,\n      \"Plan Rows\": 0,\n      \"Plan Width\": 0,\n      \"Actual Startup Time\": 0.004,\n      \"Actual Total Time\": 0.004,\n      \"Actual Rows\": 0,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 1,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Result\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Startup Cost\": 0,\n          \"Total Cost\": 0.01,\n          \"Plan Rows\": 1,\n          \"Plan Width\": 52,\n          \"Actual Startup Time\": 0.001,\n          \"Actual Total Time\": 0.001,\n          \"Actual Rows\": 1,\n          \"Actual Loops\": 1,\n          \"Shared Hit Blocks\": 0,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.004,\n    \"Triggers\": [],\n    \"Execution Time\": 0.009\n  }\n]",
+      "nodes": [
+        {
+          "id": "0",
+          "operation": "Auto-commit INSERT Loop (×1,500)",
+          "relation": "bulk_staging",
+          "actualTimeMs": 315.81,
+          "selfTimeMs": 315.81,
+          "pctOfTotal": 100,
+          "estimatedRows": 1500,
+          "actualRows": 1500,
+          "isBottleneck": true,
+          "badges": [
+            "1,500 commits",
+            "4,750 rows/s"
+          ],
+          "children": [
+            {
+              "id": "0.0",
+              "operation": "ModifyTable",
+              "actualTimeMs": 0,
+              "selfTimeMs": 0,
+              "pctOfTotal": 0,
+              "estimatedRows": 0,
+              "actualRows": 0,
+              "isBottleneck": false,
+              "badges": [],
+              "children": [
+                {
+                  "id": "0.0",
+                  "operation": "Result",
+                  "actualTimeMs": 0,
+                  "selfTimeMs": 0,
+                  "pctOfTotal": 0,
+                  "estimatedRows": 1,
+                  "actualRows": 1,
+                  "isBottleneck": false,
+                  "badges": [],
+                  "children": [],
+                  "buffersHit": 0,
+                  "buffersRead": 0
+                }
+              ],
+              "relation": "bulk_staging",
+              "buffersHit": 1,
+              "buffersRead": 0
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "rowsLoaded": 1500,
+        "statements": 1500,
+        "rowsPerSec": 4750
+      }
+    },
+    "mysql": {
+      "engine": "mysql",
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: 1件ずつ個別 INSERT（自動コミット）\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
+    }
+  },
+  "after": {
+    "label": "マルチロウバッチ INSERT（単一トランザクション）",
+    "sql": "BEGIN;\n-- 3 statements × 500 rows per INSERT\nINSERT INTO bulk_staging (id, tenant_id, amount, created_at, payload)\nVALUES (...), (...), ...;\nCOMMIT;",
+    "causalSummary": "複数行を1ステートメントにまとめて単一トランザクションで投入することで、パース・往復・コミット回数を激減させる。",
+    "postgres": {
+      "engine": "postgres",
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 5.28,
+      "pagesOrRowsSummary": "1,500 rows in 3 batched statements (284,091 rows/sec)",
+      "primaryBottleneck": "Batched Multi-Row INSERT (500 rows/stmt) — 5.28 ms (100%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"ModifyTable\",\n      \"Operation\": \"Insert\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Relation Name\": \"bulk_staging\",\n      \"Alias\": \"bulk_staging\",\n      \"Startup Cost\": 0,\n      \"Total Cost\": 6.25,\n      \"Plan Rows\": 0,\n      \"Plan Width\": 0,\n      \"Actual Startup Time\": 0.609,\n      \"Actual Total Time\": 0.61,\n      \"Actual Rows\": 0,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 506,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 6,\n      \"Shared Written Blocks\": 8,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Values Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Alias\": \"*VALUES*\",\n          \"Startup Cost\": 0,\n          \"Total Cost\": 6.25,\n          \"Plan Rows\": 500,\n          \"Plan Width\": 52,\n          \"Actual Startup Time\": 0.001,\n          \"Actual Total Time\": 0.237,\n          \"Actual Rows\": 500,\n          \"Actual Loops\": 1,\n          \"Shared Hit Blocks\": 0,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.11,\n    \"Triggers\": [],\n    \"Execution Time\": 0.615\n  }\n]",
+      "nodes": [
+        {
+          "id": "0",
+          "operation": "Single-TX Batched INSERT (3 × 500 rows)",
+          "relation": "bulk_staging",
+          "actualTimeMs": 5.28,
+          "selfTimeMs": 5.28,
+          "pctOfTotal": 100,
+          "estimatedRows": 1500,
+          "actualRows": 1500,
+          "isBottleneck": true,
+          "badges": [
+            "1 commit",
+            "284,091 rows/s"
+          ],
+          "children": [
+            {
+              "id": "0.0",
+              "operation": "ModifyTable",
+              "actualTimeMs": 0.61,
+              "selfTimeMs": 0.37,
+              "pctOfTotal": 59.7,
+              "estimatedRows": 0,
+              "actualRows": 0,
+              "isBottleneck": false,
+              "badges": [],
+              "children": [
+                {
+                  "id": "0.0",
+                  "operation": "Values Scan",
+                  "actualTimeMs": 0.24,
+                  "selfTimeMs": 0.24,
+                  "pctOfTotal": 38.7,
+                  "estimatedRows": 500,
+                  "actualRows": 500,
+                  "isBottleneck": false,
+                  "badges": [],
+                  "children": [],
+                  "buffersHit": 0,
+                  "buffersRead": 0
+                }
+              ],
+              "relation": "bulk_staging",
+              "buffersHit": 506,
+              "buffersRead": 0
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "rowsLoaded": 1500,
+        "statements": 3,
+        "rowsPerSec": 284091,
+        "speedupRatio": 59.8
+      }
+    },
+    "mysql": {
+      "engine": "mysql",
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: マルチロウバッチ INSERT（単一トランザクション）\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
+    }
+  },
+  "takeaways": [
+    "大量データ投入では 1行ずつの INSERT を避け、マルチロウ INSERT や PostgreSQL COPY / MySQL LOAD DATA INFILE を使用する。",
+    "トランザクション境界をバッチ単位にまとめるだけでも WAL/Redo ログのフラッシュ回数が大幅に削減される。",
+    "さらに高速化する場合は、投入前に不要なセカンダリインデックスを外し、ロード完了後に一括構築する手法が有効。"
+  ]
+}

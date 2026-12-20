@@ -1,0 +1,101 @@
+name: Benchmark PostgreSQL 17 & MySQL 8.4
+
+on:
+  workflow_dispatch:
+    inputs:
+      rows:
+        description: 'Number of skewed dataset rows to seed per engine'
+        required: false
+        default: '200000'
+        type: string
+      commit_snapshots:
+        description: 'Commit updated benchmark JSON snapshots back to this branch'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bench
+          POSTGRES_PASSWORD: bench
+          POSTGRES_DB: bench
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U bench -d bench"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: rootbench
+          MYSQL_DATABASE: bench
+          MYSQL_USER: bench
+          MYSQL_PASSWORD: bench
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ubench -pbench"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run PostgreSQL 17 & MySQL 8.4 benchmarks
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: bench
+          PGPASSWORD: bench
+          PGDATABASE: bench
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: bench
+          MYSQL_PASSWORD: bench
+          MYSQL_DATABASE: bench
+          BENCH_ROWS: ${{ inputs.rows || '200000' }}
+        run: node scripts/bench/run_benchmarks.mjs
+
+      - name: Verify production build with measured snapshots
+        run: npm run build
+
+      - name: Upload benchmark JSON snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-snapshots
+          path: public/data/benchmarks/
+
+      - name: Commit updated snapshots
+        if: ${{ inputs.commit_snapshots == true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/benchmarks/
+          if git diff --cached --quiet; then
+            echo "No benchmark snapshot changes to commit."
+          else
+            git commit -m "chore(bench): update PG 17 & MySQL 8.4 measured snapshots"
+            git push
+          fi

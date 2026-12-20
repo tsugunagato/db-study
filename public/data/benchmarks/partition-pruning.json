@@ -1,0 +1,138 @@
+{
+  "id": "partition-pruning",
+  "title": "パーティションプルーニング: 非パーティション全走査 vs 月次レンジパーティション",
+  "category": "パーティショニングとバルク",
+  "chapterId": "ch4-partition-bulk",
+  "datasetSummary": "2025年1月〜12月の12ヶ月イベントログ 50,000 行から 2025-06 の1ヶ月分を集計",
+  "before": {
+    "label": "非パーティションテーブル（12ヶ月全走査）",
+    "sql": "SELECT COUNT(*) AS event_count, SUM(amount) AS total_amount\nFROM events_unpart\nWHERE event_date >= DATE '2025-06-01'\n  AND event_date < DATE '2025-07-01';",
+    "causalSummary": "12ヶ月分のデータが単一テーブルに混在しているため、1ヶ月分の集計であっても全ページをシーケンシャルスキャンする必要がある。",
+    "postgres": {
+      "engine": "postgres",
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 4.96,
+      "pagesOrRowsSummary": "1,352 pages (1,352 hit, 0 read), 1 rows out",
+      "primaryBottleneck": "Seq Scan on events_unpart — 4.37 ms (88.1%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Aggregate\",\n      \"Strategy\": \"Plain\",\n      \"Partial Mode\": \"Simple\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 10000002122.56,\n      \"Total Cost\": 10000002122.57,\n      \"Plan Rows\": 1,\n      \"Plan Width\": 16,\n      \"Actual Startup Time\": 4.943,\n      \"Actual Total Time\": 4.944,\n      \"Actual Rows\": 1,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 1352,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Seq Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Relation Name\": \"events_unpart\",\n          \"Alias\": \"events_unpart\",\n          \"Startup Cost\": 10000000000,\n          \"Total Cost\": 10000002102,\n          \"Plan Rows\": 4112,\n          \"Plan Width\": 4,\n          \"Actual Startup Time\": 0.02,\n          \"Actual Total Time\": 4.37,\n          \"Actual Rows\": 4110,\n          \"Actual Loops\": 1,\n          \"Filter\": \"((event_date >= '2025-06-01'::date) AND (event_date < '2025-07-01'::date))\",\n          \"Rows Removed by Filter\": 45890,\n          \"Shared Hit Blocks\": 1352,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.065,\n    \"Triggers\": [],\n    \"Execution Time\": 4.964\n  }\n]",
+      "nodes": [
+        {
+          "id": "0",
+          "operation": "Aggregate",
+          "actualTimeMs": 4.94,
+          "selfTimeMs": 0.57,
+          "pctOfTotal": 11.5,
+          "estimatedRows": 1,
+          "actualRows": 1,
+          "isBottleneck": false,
+          "badges": [],
+          "children": [
+            {
+              "id": "0.0",
+              "operation": "Seq Scan",
+              "actualTimeMs": 4.37,
+              "selfTimeMs": 4.37,
+              "pctOfTotal": 88.1,
+              "estimatedRows": 4112,
+              "actualRows": 4110,
+              "isBottleneck": true,
+              "badges": [
+                "Seq Scan",
+                "Filtered: 45,890"
+              ],
+              "children": [],
+              "relation": "events_unpart",
+              "buffersHit": 1352,
+              "buffersRead": 0
+            }
+          ],
+          "buffersHit": 1352,
+          "buffersRead": 0
+        }
+      ],
+      "planningTimeMs": 0.07,
+      "metrics": {
+        "partitionsScanned": "1 (unpartitioned, 12 months)"
+      }
+    },
+    "mysql": {
+      "engine": "mysql",
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: 非パーティションテーブル（12ヶ月全走査）\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
+    }
+  },
+  "after": {
+    "label": "月次レンジパーティション（対象1ヶ月のみ走査）",
+    "sql": "SELECT COUNT(*) AS event_count, SUM(amount) AS total_amount\nFROM events_part\nWHERE event_date >= DATE '2025-06-01'\n  AND event_date < DATE '2025-07-01';",
+    "causalSummary": "パーティションキー event_date の範囲条件により 11 パーティションが除外され、該当月 (2025-06) のパーティションだけを走査する。",
+    "postgres": {
+      "engine": "postgres",
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 1.44,
+      "pagesOrRowsSummary": "112 pages (112 hit, 0 read), 1 rows out",
+      "primaryBottleneck": "Seq Scan on events_part_2025_06 — 0.88 ms (61.1%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Aggregate\",\n      \"Strategy\": \"Plain\",\n      \"Partial Mode\": \"Simple\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 10000000194.2,\n      \"Total Cost\": 10000000194.21,\n      \"Plan Rows\": 1,\n      \"Plan Width\": 16,\n      \"Actual Startup Time\": 1.432,\n      \"Actual Total Time\": 1.433,\n      \"Actual Rows\": 1,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 112,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Seq Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Relation Name\": \"events_part_2025_06\",\n          \"Alias\": \"events_part\",\n          \"Startup Cost\": 10000000000,\n          \"Total Cost\": 10000000173.65,\n          \"Plan Rows\": 4110,\n          \"Plan Width\": 4,\n          \"Actual Startup Time\": 0.002,\n          \"Actual Total Time\": 0.877,\n          \"Actual Rows\": 4110,\n          \"Actual Loops\": 1,\n          \"Filter\": \"((event_date >= '2025-06-01'::date) AND (event_date < '2025-07-01'::date))\",\n          \"Rows Removed by Filter\": 0,\n          \"Shared Hit Blocks\": 112,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.047,\n    \"Triggers\": [],\n    \"Execution Time\": 1.442\n  }\n]",
+      "nodes": [
+        {
+          "id": "0",
+          "operation": "Aggregate",
+          "actualTimeMs": 1.43,
+          "selfTimeMs": 0.55,
+          "pctOfTotal": 38.2,
+          "estimatedRows": 1,
+          "actualRows": 1,
+          "isBottleneck": false,
+          "badges": [],
+          "children": [
+            {
+              "id": "0.0",
+              "operation": "Seq Scan",
+              "actualTimeMs": 0.88,
+              "selfTimeMs": 0.88,
+              "pctOfTotal": 61.1,
+              "estimatedRows": 4110,
+              "actualRows": 4110,
+              "isBottleneck": true,
+              "badges": [
+                "Seq Scan"
+              ],
+              "children": [],
+              "relation": "events_part_2025_06",
+              "buffersHit": 112,
+              "buffersRead": 0
+            }
+          ],
+          "buffersHit": 112,
+          "buffersRead": 0
+        }
+      ],
+      "planningTimeMs": 0.05,
+      "metrics": {
+        "partitionsScanned": 1,
+        "partitionsPruned": 11
+      }
+    },
+    "mysql": {
+      "engine": "mysql",
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: 月次レンジパーティション（対象1ヶ月のみ走査）\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
+    }
+  },
+  "takeaways": [
+    "パーティションプルーニングは条件式がパーティションキーに対して直接評価できる場合（関数で包まない範囲条件）に有効になる。",
+    "時系列データの月次・日次分割は、検索範囲の削減だけでなく古い期間の DROP PARTITION による高速パージにも直結する。",
+    "パーティション数が多すぎるとプランニング時間が増えるため、保持期間とクエリ粒度に合わせた適切な分割単位を選ぶ必要がある。"
+  ]
+}

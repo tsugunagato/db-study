@@ -1,0 +1,137 @@
+{
+  "id": "pagination-offset-vs-keyset",
+  "title": "ページネーション: OFFSET vs キーセット (Cursor)",
+  "category": "インデックスと実行計画",
+  "chapterId": "ch2-indexes",
+  "datasetSummary": "orders 50,000 行（偏りあり: 上位5テナントに80%集中）、ページ深度 OFFSET 40,000 / LIMIT 20",
+  "before": {
+    "label": "OFFSET 深ページ走査",
+    "sql": "SELECT id, tenant_id, status, amount, created_at\nFROM orders\nORDER BY created_at DESC, id DESC\nLIMIT 20 OFFSET 40000;",
+    "causalSummary": "OFFSET 指定行数分をインデックス経由で順に辿って読み捨てるため、ページが深くなるほど読み取りページ数と実行時間が線形に増加する。",
+    "postgres": {
+      "engine": "postgres",
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 12.28,
+      "pagesOrRowsSummary": "1,407 pages (1,407 hit, 0 read), 20 rows out",
+      "primaryBottleneck": "Index Scan (idx_orders_created_id) — 8.73 ms (71.1%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Limit\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 4113.99,\n      \"Total Cost\": 4116.05,\n      \"Plan Rows\": 20,\n      \"Plan Width\": 26,\n      \"Actual Startup Time\": 12.25,\n      \"Actual Total Time\": 12.26,\n      \"Actual Rows\": 20,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 1407,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Forward\",\n          \"Index Name\": \"idx_orders_created_id\",\n          \"Relation Name\": \"orders\",\n          \"Alias\": \"orders\",\n          \"Startup Cost\": 0.29,\n          \"Total Cost\": 5142.41,\n          \"Plan Rows\": 50000,\n          \"Plan Width\": 26,\n          \"Actual Startup Time\": 0.009,\n          \"Actual Total Time\": 8.726,\n          \"Actual Rows\": 40020,\n          \"Actual Loops\": 1,\n          \"Shared Hit Blocks\": 1407,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.068,\n    \"Triggers\": [],\n    \"Execution Time\": 12.279\n  }\n]",
+      "nodes": [
+        {
+          "id": "0",
+          "operation": "Limit",
+          "actualTimeMs": 12.26,
+          "selfTimeMs": 3.53,
+          "pctOfTotal": 28.7,
+          "estimatedRows": 20,
+          "actualRows": 20,
+          "isBottleneck": false,
+          "badges": [],
+          "children": [
+            {
+              "id": "0.0",
+              "operation": "Index Scan",
+              "actualTimeMs": 8.73,
+              "selfTimeMs": 8.73,
+              "pctOfTotal": 71.1,
+              "estimatedRows": 50000,
+              "actualRows": 40020,
+              "isBottleneck": true,
+              "badges": [],
+              "children": [],
+              "relation": "orders",
+              "indexName": "idx_orders_created_id",
+              "buffersHit": 1407,
+              "buffersRead": 0
+            }
+          ],
+          "buffersHit": 1407,
+          "buffersRead": 0
+        }
+      ],
+      "planningTimeMs": 0.07,
+      "metrics": {
+        "offsetRows": 40000
+      }
+    },
+    "mysql": {
+      "engine": "mysql",
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: OFFSET 深ページ走査\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
+    }
+  },
+  "after": {
+    "label": "キーセット (Seek) ページネーション",
+    "sql": "SELECT id, tenant_id, status, amount, created_at\nFROM orders\nWHERE (created_at, id) < (TIMESTAMP '2025-03-14 22:10:30', 10001)\nORDER BY created_at DESC, id DESC\nLIMIT 20;",
+    "causalSummary": "直前ページ末尾の (created_at, id) を WHERE 条件に指定することで B-Tree の該当リーフへ直接シークし、必要な 20 行だけを読み取る。",
+    "postgres": {
+      "engine": "postgres",
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 0.02,
+      "pagesOrRowsSummary": "4 pages (4 hit, 0 read), 20 rows out",
+      "primaryBottleneck": "Limit — 0.01 ms (50%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Limit\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 0.29,\n      \"Total Cost\": 6.76,\n      \"Plan Rows\": 20,\n      \"Plan Width\": 26,\n      \"Actual Startup Time\": 0.007,\n      \"Actual Total Time\": 0.015,\n      \"Actual Rows\": 20,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 4,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Forward\",\n          \"Index Name\": \"idx_orders_created_id\",\n          \"Relation Name\": \"orders\",\n          \"Alias\": \"orders\",\n          \"Startup Cost\": 0.29,\n          \"Total Cost\": 3245.46,\n          \"Plan Rows\": 10035,\n          \"Plan Width\": 26,\n          \"Actual Startup Time\": 0.006,\n          \"Actual Total Time\": 0.01,\n          \"Actual Rows\": 20,\n          \"Actual Loops\": 1,\n          \"Index Cond\": \"(ROW(created_at, id) < ROW('2025-03-14 22:10:30'::timestamp without time zone, 10001))\",\n          \"Rows Removed by Index Recheck\": 0,\n          \"Shared Hit Blocks\": 4,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.025,\n    \"Triggers\": [],\n    \"Execution Time\": 0.024\n  }\n]",
+      "nodes": [
+        {
+          "id": "0",
+          "operation": "Limit",
+          "actualTimeMs": 0.02,
+          "selfTimeMs": 0.01,
+          "pctOfTotal": 50,
+          "estimatedRows": 20,
+          "actualRows": 20,
+          "isBottleneck": true,
+          "badges": [],
+          "children": [
+            {
+              "id": "0.0",
+              "operation": "Index Scan",
+              "actualTimeMs": 0.01,
+              "selfTimeMs": 0.01,
+              "pctOfTotal": 50,
+              "estimatedRows": 10035,
+              "actualRows": 20,
+              "isBottleneck": false,
+              "badges": [
+                "Row Misestimate"
+              ],
+              "children": [],
+              "relation": "orders",
+              "indexName": "idx_orders_created_id",
+              "buffersHit": 4,
+              "buffersRead": 0
+            }
+          ],
+          "buffersHit": 4,
+          "buffersRead": 0
+        }
+      ],
+      "planningTimeMs": 0.03,
+      "metrics": {
+        "offsetRows": 0,
+        "cursorId": 10001
+      }
+    },
+    "mysql": {
+      "engine": "mysql",
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: キーセット (Seek) ページネーション\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
+    }
+  },
+  "takeaways": [
+    "OFFSET はスキップ対象の行もすべて走査・破棄するため、深ページほど共有バッファアクセスとレイテンシが悪化する。",
+    "(created_at, id) のような一意な並び順キーによるタプル比較を使うと、ページ深度に依存しない安定した O(log N) シークになる。",
+    "ORDER BY の降順・昇順とインデックスの向きを揃えることで、追加の Sort ノードを回避できる。"
+  ]
+}
