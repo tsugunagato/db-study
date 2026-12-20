@@ -46,10 +46,9 @@ export function AppHeader({
           onClick={onCycleTheme}
           aria-label={`テーマを切替（現在: ${THEME_LABEL[preference]}）`}
           title={`テーマ: ${THEME_LABEL[preference]}`}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-text transition-colors hover:border-border-strong hover:bg-surface"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
         >
-          <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
-          <span>{THEME_LABEL[preference]}</span>
+          <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
         </button>
       </div>
     </header>
