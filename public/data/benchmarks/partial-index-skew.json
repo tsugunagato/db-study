@@ -3,19 +3,19 @@
   "title": "偏りのある状態列: フル複合B-Tree vs 部分インデックス (Partial Index)",
   "category": "20TB容量とインデックス",
   "chapterId": "ch7-storage-footprint",
-  "datasetSummary": "events 50,000 行（archived 99% / queued 1%、先頭50件の未処理キュー取得 / PG索引 1.95 MB → 32 KB）",
+  "datasetSummary": "events 200,000 行（archived 99% / queued 1%、先頭50件取得 / PG部分索引: 7.76 MB → 64 KB / MySQL生成列索引: 5.52 MB → 2.52 MB）",
   "before": {
     "label": "フル複合 B-Tree インデックス (status, created_at)",
     "sql": "-- Index: CREATE INDEX idx_events_status_created_full ON events (status, created_at);\nSELECT id, tenant_id, status, amount, created_at\nFROM events\nWHERE status = 'queued'\nORDER BY created_at ASC\nLIMIT 50;",
     "causalSummary": "検索対象にならない 99% の archived 行まですべて B-Tree リーフに格納・保守するため、インデックス容量が肥大化しアーカイブ行への追記・更新時にも索引メンテナンス負荷が発生する。",
     "postgres": {
       "engine": "postgres",
-      "version": "PostgreSQL 16.4 (PGlite WASM)",
-      "provenance": "pglite-measured",
+      "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
+      "provenance": "docker-measured",
       "executionTimeMs": 0.05,
-      "pagesOrRowsSummary": "Index: 1.95 MB (100% rows) | 54 pages (54 hit, 0 read), 50 rows out",
+      "pagesOrRowsSummary": "Index: 7.76 MB (100% rows) | 53 pages (53 hit, 0 read), 50 rows out",
       "primaryBottleneck": "Index Scan (idx_events_status_created_full) — 0.03 ms (60%)",
-      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Limit\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 0.41,\n      \"Total Cost\": 83.2,\n      \"Plan Rows\": 50,\n      \"Plan Width\": 28,\n      \"Actual Startup Time\": 0.004,\n      \"Actual Total Time\": 0.038,\n      \"Actual Rows\": 50,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 54,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Forward\",\n          \"Index Name\": \"idx_events_status_created_full\",\n          \"Relation Name\": \"events\",\n          \"Alias\": \"events\",\n          \"Startup Cost\": 0.41,\n          \"Total Cost\": 839.81,\n          \"Plan Rows\": 507,\n          \"Plan Width\": 28,\n          \"Actual Startup Time\": 0.004,\n          \"Actual Total Time\": 0.027,\n          \"Actual Rows\": 50,\n          \"Actual Loops\": 1,\n          \"Index Cond\": \"(status = 'queued'::text)\",\n          \"Rows Removed by Index Recheck\": 0,\n          \"Shared Hit Blocks\": 54,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.019,\n    \"Triggers\": [],\n    \"Execution Time\": 0.047\n  }\n]",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Limit\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 0.42,\n      \"Total Cost\": 82.94,\n      \"Plan Rows\": 50,\n      \"Plan Width\": 28,\n      \"Actual Startup Time\": 0.013,\n      \"Actual Total Time\": 0.037,\n      \"Actual Rows\": 50,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 53,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Forward\",\n          \"Index Name\": \"idx_events_status_created_full\",\n          \"Relation Name\": \"events\",\n          \"Alias\": \"events\",\n          \"Startup Cost\": 0.42,\n          \"Total Cost\": 3279.63,\n          \"Plan Rows\": 1987,\n          \"Plan Width\": 28,\n          \"Actual Startup Time\": 0.013,\n          \"Actual Total Time\": 0.033,\n          \"Actual Rows\": 50,\n          \"Actual Loops\": 1,\n          \"Index Cond\": \"(status = 'queued'::text)\",\n          \"Rows Removed by Index Recheck\": 0,\n          \"Shared Hit Blocks\": 53,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.039,\n    \"Triggers\": [],\n    \"Execution Time\": 0.046\n  }\n]",
       "nodes": [
         {
           "id": "0",
@@ -34,7 +34,7 @@
               "actualTimeMs": 0.03,
               "selfTimeMs": 0.03,
               "pctOfTotal": 60,
-              "estimatedRows": 507,
+              "estimatedRows": 1987,
               "actualRows": 50,
               "isBottleneck": true,
               "badges": [
@@ -43,52 +43,89 @@
               "children": [],
               "relation": "events",
               "indexName": "idx_events_status_created_full",
-              "buffersHit": 54,
+              "buffersHit": 53,
               "buffersRead": 0
             }
           ],
-          "buffersHit": 54,
+          "buffersHit": 53,
           "buffersRead": 0
         }
       ],
-      "planningTimeMs": 0.02,
+      "planningTimeMs": 0.04,
       "metrics": {
         "indexDefinition": "(status, created_at)",
-        "indexBytes": 2048000,
-        "indexSize": "1.95 MB",
+        "indexBytes": 8134656,
+        "indexSize": "7.76 MB",
         "indexedRowsPct": "100%"
       }
     },
     "mysql": {
       "engine": "mysql",
-      "version": "MySQL 8.4 (pending Docker/CI run)",
-      "provenance": "pending-docker-ci",
-      "executionTimeMs": 0,
-      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
-      "primaryBottleneck": "未計測 (pending-docker-ci)",
-      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: フル複合 B-Tree インデックス (status, created_at)\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
-      "nodes": []
+      "version": "MySQL 8.4.13",
+      "provenance": "docker-measured",
+      "executionTimeMs": 0.24,
+      "pagesOrRowsSummary": "Index: 5.52 MB (100% rows) | 50 max rows examined, 50 rows out",
+      "primaryBottleneck": "Index lookup on events using idx_events_status_created_full (status='queued') (idx_events_status_created_full) — 0.23 ms (95.8%)",
+      "rawExplain": "-> Limit: 50 row(s)  (cost=700 rows=50) (actual time=0.228..0.235 rows=50 loops=1)\n    -> Index lookup on events using idx_events_status_created_full (status='queued')  (cost=700 rows=2000) (actual time=0.227..0.231 rows=50 loops=1)\n",
+      "nodes": [
+        {
+          "id": "0",
+          "operation": "Limit",
+          "actualTimeMs": 0.24,
+          "selfTimeMs": 0.01,
+          "pctOfTotal": 4.2,
+          "estimatedRows": 50,
+          "actualRows": 50,
+          "isBottleneck": false,
+          "badges": [],
+          "children": [
+            {
+              "id": "0.0",
+              "operation": "Index lookup on events using idx_events_status_created_full (status='queued')",
+              "actualTimeMs": 0.23,
+              "selfTimeMs": 0.23,
+              "pctOfTotal": 95.8,
+              "estimatedRows": 2000,
+              "actualRows": 50,
+              "isBottleneck": true,
+              "badges": [
+                "Index Scan",
+                "Row Misestimate"
+              ],
+              "children": [],
+              "relation": "events",
+              "indexName": "idx_events_status_created_full"
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "indexDefinition": "(status, created_at)",
+        "indexBytes": 5783552,
+        "indexSize": "5.52 MB",
+        "indexedRowsPct": "100%"
+      }
     }
   },
   "after": {
     "label": "PG: 部分インデックス WHERE status = 'queued' / MySQL: 仮想生成列インデックス",
-    "sql": "-- PG: CREATE INDEX idx_events_queued_partial ON events (created_at) WHERE status = 'queued';\n-- MySQL: active_queued_at DATETIME GENERATED ALWAYS AS (IF(status = 'queued', created_at, NULL)) VIRTUAL + INDEX (active_queued_at)\nSELECT id, tenant_id, status, amount, created_at\nFROM events\nWHERE status = 'queued'\nORDER BY created_at ASC\nLIMIT 50;",
+    "sql": "-- PG Partial Index (1% rows stored):\nCREATE INDEX idx_events_queued_partial ON events (created_at) WHERE status = 'queued';\nSELECT id, tenant_id, status, amount, created_at\nFROM events\nWHERE status = 'queued'\nORDER BY created_at ASC\nLIMIT 50;\n\n-- MySQL 8.4 Virtual Generated Column (99% NULL keys still stored in B-Tree):\n-- active_queued_at DATETIME GENERATED ALWAYS AS (IF(status = 'queued', created_at, NULL)) VIRTUAL\nSELECT id, tenant_id, status, amount, created_at\nFROM events\nWHERE active_queued_at >= '2025-01-01 00:00:00'\nORDER BY active_queued_at ASC\nLIMIT 50;",
     "causalSummary": "PostgreSQL の部分インデックス（WHERE status = 'queued'）は該当 1% の行だけを B-Tree に格納するため索引容量が約 1/40〜1/90 に激減する。一方 MySQL 8.4 は WHERE 付き部分インデックスを持たず、IF(status='queued', created_at, NULL) の仮想生成列インデックスでも InnoDB B-Tree は NULL エントリを全行保持するため容量は大きく減らない。",
     "postgres": {
       "engine": "postgres",
-      "version": "PostgreSQL 16.4 (PGlite WASM)",
-      "provenance": "pglite-measured",
+      "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
+      "provenance": "docker-measured",
       "executionTimeMs": 0.04,
-      "pagesOrRowsSummary": "Index: 32 KB (1% rows, 1/62.5x) | 52 pages (52 hit, 0 read), 50 rows out",
-      "primaryBottleneck": "Index Scan (idx_events_queued_partial) — 0.02 ms (50%)",
-      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Limit\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 0.28,\n      \"Total Cost\": 4.5,\n      \"Plan Rows\": 50,\n      \"Plan Width\": 28,\n      \"Actual Startup Time\": 0.004,\n      \"Actual Total Time\": 0.031,\n      \"Actual Rows\": 50,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 52,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Forward\",\n          \"Index Name\": \"idx_events_queued_partial\",\n          \"Relation Name\": \"events\",\n          \"Alias\": \"events\",\n          \"Startup Cost\": 0.28,\n          \"Total Cost\": 44.05,\n          \"Plan Rows\": 518,\n          \"Plan Width\": 28,\n          \"Actual Startup Time\": 0.004,\n          \"Actual Total Time\": 0.02,\n          \"Actual Rows\": 50,\n          \"Actual Loops\": 1,\n          \"Shared Hit Blocks\": 52,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.02,\n    \"Triggers\": [],\n    \"Execution Time\": 0.041\n  }\n]",
+      "pagesOrRowsSummary": "Index: 64 KB (1% rows, 1/124.1x) | 52 pages (52 hit, 0 read), 50 rows out",
+      "primaryBottleneck": "Index Scan (idx_events_queued_partial) — 0.03 ms (75%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Limit\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 0.28,\n      \"Total Cost\": 3.56,\n      \"Plan Rows\": 50,\n      \"Plan Width\": 28,\n      \"Actual Startup Time\": 0.01,\n      \"Actual Total Time\": 0.03,\n      \"Actual Rows\": 50,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 52,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Forward\",\n          \"Index Name\": \"idx_events_queued_partial\",\n          \"Relation Name\": \"events\",\n          \"Alias\": \"events\",\n          \"Startup Cost\": 0.28,\n          \"Total Cost\": 127.27,\n          \"Plan Rows\": 1933,\n          \"Plan Width\": 28,\n          \"Actual Startup Time\": 0.009,\n          \"Actual Total Time\": 0.026,\n          \"Actual Rows\": 50,\n          \"Actual Loops\": 1,\n          \"Shared Hit Blocks\": 52,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.044,\n    \"Triggers\": [],\n    \"Execution Time\": 0.04\n  }\n]",
       "nodes": [
         {
           "id": "0",
           "operation": "Limit",
           "actualTimeMs": 0.03,
-          "selfTimeMs": 0.01,
-          "pctOfTotal": 25,
+          "selfTimeMs": 0,
+          "pctOfTotal": 0,
           "estimatedRows": 50,
           "actualRows": 50,
           "isBottleneck": false,
@@ -97,10 +134,10 @@
             {
               "id": "0.0",
               "operation": "Index Scan",
-              "actualTimeMs": 0.02,
-              "selfTimeMs": 0.02,
-              "pctOfTotal": 50,
-              "estimatedRows": 518,
+              "actualTimeMs": 0.03,
+              "selfTimeMs": 0.03,
+              "pctOfTotal": 75,
+              "estimatedRows": 1933,
               "actualRows": 50,
               "isBottleneck": true,
               "badges": [
@@ -117,24 +154,77 @@
           "buffersRead": 0
         }
       ],
-      "planningTimeMs": 0.02,
+      "planningTimeMs": 0.05,
       "metrics": {
         "indexDefinition": "(created_at) WHERE status = 'queued'",
-        "indexBytes": 32768,
-        "indexSize": "32 KB",
+        "indexBytes": 65536,
+        "indexSize": "64 KB",
         "indexedRowsPct": "1%",
-        "footprintReduction": "62.5x smaller"
+        "footprintReduction": "124.1x smaller"
       }
     },
     "mysql": {
       "engine": "mysql",
-      "version": "MySQL 8.4 (pending Docker/CI run)",
-      "provenance": "pending-docker-ci",
-      "executionTimeMs": 0,
-      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
-      "primaryBottleneck": "未計測 (pending-docker-ci)",
-      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: PG: 部分インデックス WHERE status = 'queued' / MySQL: 仮想生成列インデックス\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
-      "nodes": []
+      "version": "MySQL 8.4.13",
+      "provenance": "docker-measured",
+      "executionTimeMs": 0.16,
+      "pagesOrRowsSummary": "Index: 2.52 MB (NULLs indexed) | 50 max rows examined, 50 rows out",
+      "primaryBottleneck": "Index range scan on events using idx_events_active_queued over ('2025-01-01 00 (idx_events_active_queued) — 0.15 ms (93.8%)",
+      "rawExplain": "-> Limit: 50 row(s)  (cost=900 rows=50) (actual time=0.133..0.157 rows=50 loops=1)\n    -> Filter: (`events`.active_queued_at >= TIMESTAMP'2025-01-01 00:00:00')  (cost=900 rows=2000) (actual time=0.133..0.154 rows=50 loops=1)\n        -> Index range scan on events using idx_events_active_queued over ('2025-01-01 00:00:00' <= active_queued_at)  (cost=900 rows=2000) (actual time=0.132..0.149 rows=50 loops=1)\n",
+      "nodes": [
+        {
+          "id": "0",
+          "operation": "Limit",
+          "actualTimeMs": 0.16,
+          "selfTimeMs": 0.01,
+          "pctOfTotal": 6.3,
+          "estimatedRows": 50,
+          "actualRows": 50,
+          "isBottleneck": false,
+          "badges": [],
+          "children": [
+            {
+              "id": "0.0",
+              "operation": "Filter",
+              "actualTimeMs": 0.15,
+              "selfTimeMs": 0,
+              "pctOfTotal": 0,
+              "estimatedRows": 2000,
+              "actualRows": 50,
+              "isBottleneck": false,
+              "badges": [
+                "Filter",
+                "Row Misestimate"
+              ],
+              "children": [
+                {
+                  "id": "0.0.0",
+                  "operation": "Index range scan on events using idx_events_active_queued over ('2025-01-01 00",
+                  "actualTimeMs": 0.15,
+                  "selfTimeMs": 0.15,
+                  "pctOfTotal": 93.8,
+                  "estimatedRows": 2000,
+                  "actualRows": 50,
+                  "isBottleneck": true,
+                  "badges": [
+                    "Index Scan",
+                    "Row Misestimate"
+                  ],
+                  "children": [],
+                  "relation": "events",
+                  "indexName": "idx_events_active_queued"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "indexDefinition": "VIRTUAL IF(status='queued', created_at, NULL) -- NULL rows still indexed",
+        "indexBytes": 2637824,
+        "indexSize": "2.52 MB",
+        "indexedRowsPct": "100% (99% NULL entries retained)"
+      }
     }
   },
   "takeaways": [
