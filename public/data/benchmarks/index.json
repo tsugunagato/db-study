@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-20T12:26:05.483Z",
-  "datasetRows": 50000,
+  "generatedAt": "2026-12-20T12:43:09.139Z",
+  "datasetRows": 200000,
   "scenarios": [
     {
       "id": "pagination-offset-vs-keyset",
@@ -8,8 +8,8 @@
       "category": "インデックスと実行計画",
       "chapterId": "ch2-indexes",
       "summary": "深いページに対する OFFSET は先頭から全件を読み捨てるため O(N) で劣化する。複合キーのタプル比較によるキーセットページネーションは B-Tree を直接シークし O(log N) に抑える。",
-      "pgProvenance": "pglite-measured",
-      "mysqlProvenance": "pending-docker-ci"
+      "pgProvenance": "docker-measured",
+      "mysqlProvenance": "docker-measured"
     },
     {
       "id": "composite-index-order",
@@ -17,8 +17,8 @@
       "category": "インデックスと実行計画",
       "chapterId": "ch2-indexes",
       "summary": "複合 B-Tree インデックスでは等価条件 (Equality) 列を先頭、範囲・ソート条件 (Range/Order) 列を後続に置くと探索範囲が劇的に狭まる。",
-      "pgProvenance": "pglite-measured",
-      "mysqlProvenance": "pending-docker-ci"
+      "pgProvenance": "docker-measured",
+      "mysqlProvenance": "docker-measured"
     },
     {
       "id": "covering-index-only",
@@ -26,8 +26,8 @@
       "category": "インデックスと実行計画",
       "chapterId": "ch2-indexes",
       "summary": "クエリが参照する列をすべてインデックスに含める（PostgreSQL は INCLUDE + VACUUM、MySQL は複合インデックス）ことで、テーブル本体（ヒープ／クラスタ索引）へのランダム参照を排除できる。",
-      "pgProvenance": "pglite-measured",
-      "mysqlProvenance": "pending-docker-ci"
+      "pgProvenance": "docker-measured",
+      "mysqlProvenance": "docker-measured"
     },
     {
       "id": "mvcc-update-bloat",
@@ -35,8 +35,8 @@
       "category": "MVCCと肥大化",
       "chapterId": "ch3-mvcc",
       "summary": "PostgreSQL の追記型 MVCC では UPDATE ごとに新タプルが書き込まれ旧タプルが Dead Tuple として残留する。テーブル肥大化がスキャンページ数とレイテンシに与える影響を実測する。",
-      "pgProvenance": "pglite-measured",
-      "mysqlProvenance": "pending-docker-ci"
+      "pgProvenance": "docker-measured",
+      "mysqlProvenance": "docker-measured"
     },
     {
       "id": "partition-pruning",
@@ -44,8 +44,8 @@
       "category": "パーティショニングとバルク",
       "chapterId": "ch4-partition-bulk",
       "summary": "日付レンジで月次パーティション分割を行うと、WHERE 句の期間条件から対象外のパーティションが実行計画段階で除外（プルーニング）され、走査量が 1/12 近くに縮小する。",
-      "pgProvenance": "pglite-measured",
-      "mysqlProvenance": "pending-docker-ci"
+      "pgProvenance": "docker-measured",
+      "mysqlProvenance": "docker-measured"
     },
     {
       "id": "bulk-load-throughput",
@@ -53,8 +53,8 @@
       "category": "パーティショニングとバルク",
       "chapterId": "ch4-partition-bulk",
       "summary": "1行ごとの個別 INSERT はステートメントごとのパース・プラン・WAL 同期オーバーヘッドが支配的になる。単一トランザクション内のマルチロウバッチ INSERT にまとめることでスループットが桁違いに向上する。",
-      "pgProvenance": "pglite-measured",
-      "mysqlProvenance": "pending-docker-ci"
+      "pgProvenance": "docker-measured",
+      "mysqlProvenance": "docker-measured"
     }
   ]
 }
