@@ -9,6 +9,7 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import { DbFigure } from '@/components/figures/DbFigures';
+import { RichText } from '@/components/RichText';
 import type { CalloutTone, ContentBlock } from '@/types/domain';
 
 export interface BlockRendererProps {
@@ -106,7 +107,7 @@ function renderBlock(block: ContentBlock, index: number) {
     case 'paragraph':
       return (
         <p key={index} className="text-[15px] leading-7 text-text">
-          {block.text}
+          <RichText text={block.text} />
         </p>
       );
 
@@ -125,7 +126,7 @@ function renderBlock(block: ContentBlock, index: number) {
             <span>{block.title}</span>
           </div>
           <p className="mt-1.5 text-sm leading-relaxed text-text">
-            {block.body}
+            <RichText text={block.body} />
           </p>
         </aside>
       );
@@ -171,10 +172,10 @@ function renderBlock(block: ContentBlock, index: number) {
                       {row.aspect}
                     </th>
                     <td className="px-3.5 py-2.5 leading-relaxed text-text">
-                      {row.postgres}
+                      <RichText text={row.postgres} />
                     </td>
                     <td className="px-3.5 py-2.5 leading-relaxed text-text">
-                      {row.mysql}
+                      <RichText text={row.mysql} />
                     </td>
                   </tr>
                 ))}
@@ -209,7 +210,7 @@ function renderBlock(block: ContentBlock, index: number) {
               {block.title}
             </div>
             <p className="mt-1 text-xs leading-relaxed text-text-muted">
-              {block.description}
+              <RichText text={block.description} />
             </p>
           </div>
           <ArrowRight

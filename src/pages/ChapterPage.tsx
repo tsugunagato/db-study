@@ -120,14 +120,14 @@ export function ChapterPage({
             <span>この章の目次</span>
           </div>
           <ol className="mt-2 space-y-1.5 text-xs">
-            {chapter.sections.map((section, idx) => (
+            {chapter.sections.map((section) => (
               <li key={section.id}>
                 <button
                   type="button"
                   onClick={() => scrollToSection(section.id)}
                   className="text-left font-medium text-text hover:text-primary hover:underline"
                 >
-                  {idx + 1}. {section.heading}
+                  {section.heading}
                 </button>
               </li>
             ))}

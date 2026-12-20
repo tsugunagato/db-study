@@ -88,7 +88,7 @@ export const GLOSSARY: GlossaryItem[] = [
     engine: 'both',
     category: 'インデックス',
     summary: 'OFFSETを使わず、前ページ末尾のソートキー値をWHERE条件に渡して次ページをB-Treeシークする手法。深いページでもO(log N)で一定速度を保つ。',
-    contrast: '両エンジン共通でタプル比較 `(created_at, id) < (?, ?)` が利用でき、複合インデックスと組み合わせると高速。',
+    contrast: 'PostgreSQLではタプル比較 `(created_at, id) < (?, ?)` がそのままレンジスキャンになるが、MySQL 8.4/9.x の `DESC` 複合インデックスでは `created_at <= ? AND (created_at < ? OR id < ?)` に展開すると確実に高速化する。',
     relatedChapterId: 'ch2-indexes',
   },
   {

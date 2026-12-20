@@ -77,6 +77,7 @@ export function ComparePage({ scenarioId }: ComparePageProps) {
   useEffect(() => {
     if (!activeScenarioId) return;
     let cancelled = false;
+    setMode('before');
     setScenarioLoading(true);
     setScenarioError(null);
 

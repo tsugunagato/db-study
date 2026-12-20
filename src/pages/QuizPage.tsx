@@ -6,6 +6,7 @@ import {
   RotateCcw,
   XCircle,
 } from 'lucide-react';
+import { RichText } from '@/components/RichText';
 import { CHAPTERS } from '@/content/chapters';
 import { QUIZ_QUESTIONS } from '@/content/quiz';
 import type { StudyProgress } from '@/lib/progress';
@@ -31,6 +32,10 @@ export function QuizPage({
 
   useEffect(() => {
     setSelectedChapter(initialChapterId ?? 'all');
+    setCurrentIndex(0);
+    setSelectedChoice(null);
+    setCorrectCount(0);
+    setFinished(false);
   }, [initialChapterId]);
 
   const questions = useMemo(() => {
@@ -191,7 +196,7 @@ export function QuizPage({
             </div>
 
             <h2 className="mt-4 text-base font-bold leading-relaxed text-text">
-              {currentQuestion.prompt}
+              <RichText text={currentQuestion.prompt} />
             </h2>
 
             {currentQuestion.code && (
@@ -231,7 +236,9 @@ export function QuizPage({
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current font-mono text-[11px] font-bold">
                       {String.fromCharCode(65 + idx)}
                     </span>
-                    <span className="flex-1 leading-relaxed">{choice}</span>
+                    <span className="flex-1 leading-relaxed">
+                      <RichText text={choice} />
+                    </span>
                     {answered && isCorrect && (
                       <CheckCircle2
                         className="mt-0.5 h-5 w-5 shrink-0 text-[var(--ok)]"
@@ -264,7 +271,7 @@ export function QuizPage({
                       : `不正解（正解は ${String.fromCharCode(65 + currentQuestion.correctIndex)}）`}
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-text sm:text-sm">
-                    {currentQuestion.explanation}
+                    <RichText text={currentQuestion.explanation} />
                   </p>
                 </div>
 

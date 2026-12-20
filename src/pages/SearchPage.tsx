@@ -6,6 +6,7 @@ import {
   Search,
   Terminal,
 } from 'lucide-react';
+import { RichText } from '@/components/RichText';
 import { GLOSSARY } from '@/content/glossary';
 import { SOURCES } from '@/content/sources';
 import type { EngineId } from '@/types/domain';
@@ -247,12 +248,12 @@ export function SearchPage({ initialTab = 'glossary' }: SearchPageProps) {
                   </div>
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-text">
-                  {item.summary}
+                  <RichText text={item.summary} />
                 </p>
                 {item.contrast && (
                   <p className="mt-2 rounded-lg bg-surface-2/70 px-3 py-2 text-xs leading-relaxed text-text-muted">
                     <strong className="text-text">対比ポイント: </strong>
-                    {item.contrast}
+                    <RichText text={item.contrast} />
                   </p>
                 )}
                 {item.relatedChapterId && (
@@ -300,7 +301,7 @@ export function SearchPage({ initialTab = 'glossary' }: SearchPageProps) {
                       {src.title}
                     </h2>
                     <p className="mt-1 text-xs leading-relaxed text-text-muted">
-                      {src.note}
+                      <RichText text={src.note} />
                     </p>
                   </div>
                   <ExternalLink
