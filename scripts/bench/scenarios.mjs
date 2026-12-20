@@ -16,10 +16,10 @@ export const SCENARIO_DEFINITIONS = [
     beforeCausalSummary:
       'OFFSET 指定行数分をインデックス経由で順に辿って読み捨てるため、ページが深くなるほど読み取りページ数と実行時間が線形に増加する。',
     afterCausalSummary:
-      '直前ページ末尾の (created_at, id) を WHERE 条件に指定することで B-Tree の該当リーフへ直接シークし、必要な 20 行だけを読み取る。',
+      '直前ページ末尾の (created_at, id) を展開した範囲条件 (created_at <= ? AND (created_at < ? OR id < ?)) で指定することで、PostgreSQL・MySQL の両方で B-Tree の該当リーフへ直接レンジシークし必要な 20 行だけを読み取る。',
     takeaways: [
       'OFFSET はスキップ対象の行もすべて走査・破棄するため、深ページほど共有バッファアクセスとレイテンシが悪化する。',
-      '(created_at, id) のような一意な並び順キーによるタプル比較を使うと、ページ深度に依存しない安定した O(log N) シークになる。',
+      'PostgreSQL ではタプル比較 (created_at, id) < (?, ?) がそのまま Index Cond になるが、MySQL 8.4/9.x の DESC 複合インデックスでは全件寄りの Index scan + Filter に落ちる。created_at <= ? AND (created_at < ? OR id < ?) に展開すると両 DB で O(log N) シークになる。',
       'ORDER BY の降順・昇順とインデックスの向きを揃えることで、追加の Sort ノードを回避できる。',
     ],
   },
@@ -510,6 +510,17 @@ export function validateScenarioInvariants(scenario) {
       if (!(afterBuf < beforeBuf / 5)) {
         errors.push(
           `${scenario.id}: expected keyset buffers (${afterBuf}) << offset buffers (${beforeBuf})`,
+        );
+      }
+      if (
+        scenario.after.mysql.provenance === 'docker-measured' &&
+        !(
+          scenario.after.mysql.executionTimeMs <
+          scenario.before.mysql.executionTimeMs / 5
+        )
+      ) {
+        errors.push(
+          `${scenario.id}: expected MySQL keyset (${scenario.after.mysql.executionTimeMs}ms) << offset (${scenario.before.mysql.executionTimeMs}ms)`,
         );
       }
       break;

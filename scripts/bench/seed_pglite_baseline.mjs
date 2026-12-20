@@ -124,7 +124,8 @@ LIMIT 20 OFFSET ${deepOffset};`;
 
   const afterSql = `SELECT id, tenant_id, status, amount, created_at
 FROM orders
-WHERE (created_at, id) < (TIMESTAMP '${cursorTs}', ${cursorId})
+WHERE created_at <= TIMESTAMP '${cursorTs}'
+  AND (created_at < TIMESTAMP '${cursorTs}' OR id < ${cursorId})
 ORDER BY created_at DESC, id DESC
 LIMIT 20;`;
 
