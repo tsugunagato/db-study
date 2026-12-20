@@ -279,7 +279,7 @@ export function ComparePage({ scenarioId }: ComparePageProps) {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text no-underline hover:border-primary hover:text-primary"
                 >
                   <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>PGlite 実験室で試す</span>
+                  <span>PGlite で試す</span>
                 </a>
               </div>
             </section>

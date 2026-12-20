@@ -317,7 +317,7 @@ export function LabPage({ scenarioId }: LabPageProps) {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-text sm:text-2xl">
-            PGlite SQL 実験室
+            SQL を試す (PGlite)
           </h1>
           <p className="mt-0.5 text-xs text-text-muted sm:text-sm">
             ブラウザ上で動作する本物の PostgreSQL (WASM) に 50,000 行を生成し、EXPLAIN (ANALYZE, BUFFERS) をライブ検証します。
@@ -419,7 +419,7 @@ export function LabPage({ scenarioId }: LabPageProps) {
             <div className="rounded-xl border border-border bg-surface p-4">
               <div className="flex items-center gap-1.5 text-xs font-bold text-text-muted">
                 <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                <span>実験プリセット（クリックでSQLをセット）</span>
+                <span>プリセット（クリックでSQLをセット）</span>
               </div>
               <div className="mt-2.5 flex flex-col gap-2">
                 {LAB_PRESETS.map((preset) => (

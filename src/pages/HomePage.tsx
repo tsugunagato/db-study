@@ -125,7 +125,7 @@ export function HomePage({ progress }: HomePageProps) {
               />
             </div>
             <h2 className="mt-3 text-sm font-bold text-text">
-              PGlite SQL 実験室
+              SQL を試す (PGlite)
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-text-muted">
               ブラウザ内の本物 PostgreSQL (WASM) に5万行を生成し、EXPLAIN ANALYZE をライブ実行。

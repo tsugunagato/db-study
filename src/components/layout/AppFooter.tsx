@@ -20,7 +20,7 @@ export function AppFooter() {
             href="#/lab"
             className="font-medium text-primary hover:underline"
           >
-            PGlite 実験室
+            PGlite で試す
           </a>
         </div>
       </div>

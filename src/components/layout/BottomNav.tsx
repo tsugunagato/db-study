@@ -37,7 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'lab',
-    label: '実験',
+    label: '試す',
     href: '#/lab',
     icon: Terminal,
     isActive: (r) => r.page === 'lab',
