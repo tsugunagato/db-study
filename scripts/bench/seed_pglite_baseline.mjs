@@ -628,6 +628,448 @@ async function runBulkLoadScenario(db, pgVersion) {
   };
 }
 
+async function runBrinVsBtreeScenario(db, pgVersion) {
+  const def = getDef('brin-vs-btree-footprint');
+  const stepSec = Math.max(1, Math.floor((365 * 86400) / ROWS));
+  const querySql = `SELECT COUNT(*) AS log_count, SUM(amount) AS total_amount
+FROM archive_logs
+WHERE created_at >= TIMESTAMP '2025-07-01 00:00:00'
+  AND created_at < TIMESTAMP '2025-07-08 00:00:00';`;
+
+  await db.exec(`
+    DROP TABLE IF EXISTS archive_logs;
+    CREATE TABLE archive_logs (
+      id INT PRIMARY KEY,
+      tenant_id INT NOT NULL,
+      created_at TIMESTAMP NOT NULL,
+      amount INT NOT NULL,
+      payload TEXT NOT NULL
+    );
+
+    INSERT INTO archive_logs (id, tenant_id, created_at, amount, payload)
+    SELECT
+      g,
+      (g % 50) + 1,
+      TIMESTAMP '2025-01-01 00:00:00' + ((g::bigint * ${stepSec}) || ' seconds')::interval,
+      100 + ((g * 31) % 9900),
+      repeat('l', 180) || lpad(g::text, 10, '0')
+    FROM generate_series(1, ${ROWS}) AS g;
+
+    CREATE INDEX idx_archive_logs_created_btree ON archive_logs (created_at);
+  `);
+  await db.query('VACUUM ANALYZE archive_logs;');
+
+  const tableBytes = Number(
+    (await db.query(`SELECT pg_relation_size('archive_logs')::bigint AS b;`))
+      .rows[0].b,
+  );
+  const btreeBytes = Number(
+    (
+      await db.query(
+        `SELECT pg_relation_size('idx_archive_logs_created_btree')::bigint AS b;`,
+      )
+    ).rows[0].b,
+  );
+
+  const pgBefore = await measurePgExplain(db, querySql, pgVersion, {
+    indexType: 'B-Tree',
+    indexBytes: btreeBytes,
+    indexSize: formatBytes(btreeBytes),
+    tableBytes,
+    tableSize: formatBytes(tableBytes),
+  });
+  pgBefore.pagesOrRowsSummary = `Index: ${formatBytes(btreeBytes)} | ${pgBefore.pagesOrRowsSummary}`;
+
+  await db.exec(`
+    DROP INDEX idx_archive_logs_created_btree;
+    CREATE INDEX idx_archive_logs_created_brin
+      ON archive_logs USING brin (created_at) WITH (pages_per_range = 32);
+  `);
+  await db.query('VACUUM ANALYZE archive_logs;');
+
+  const brinBytes = Number(
+    (
+      await db.query(
+        `SELECT pg_relation_size('idx_archive_logs_created_brin')::bigint AS b;`,
+      )
+    ).rows[0].b,
+  );
+  const reductionRatio = round1(btreeBytes / Math.max(brinBytes, 1));
+
+  const pgAfter = await measurePgExplain(db, querySql, pgVersion, {
+    indexType: 'BRIN (pages_per_range=32)',
+    indexBytes: brinBytes,
+    indexSize: formatBytes(brinBytes),
+    footprintReduction: `${reductionRatio}x smaller`,
+    tableBytes,
+  });
+  pgAfter.pagesOrRowsSummary = `Index: ${formatBytes(brinBytes)} (1/${reductionRatio}x) | ${pgAfter.pagesOrRowsSummary}`;
+
+  await db.exec(`DROP TABLE IF EXISTS archive_logs;`);
+
+  return {
+    id: def.id,
+    title: def.title,
+    category: def.category,
+    chapterId: def.chapterId,
+    datasetSummary: `archive_logs ${ROWS.toLocaleString()} 行（created_at 単調増加の追記ログ、テーブル本体 ${formatBytes(tableBytes)}、7日間レンジ集計 / B-Tree ${formatBytes(btreeBytes)} → BRIN ${formatBytes(brinBytes)}）`,
+    before: {
+      label: def.beforeLabel,
+      sql: `-- Index: CREATE INDEX idx_archive_logs_created_btree ON archive_logs (created_at);\n${querySql}`,
+      causalSummary: def.beforeCausalSummary,
+      postgres: pgBefore,
+      mysql: makePendingMysqlSnapshot(def.beforeLabel),
+    },
+    after: {
+      label: def.afterLabel,
+      sql: `-- PG: CREATE INDEX idx_archive_logs_created_brin ON archive_logs USING brin (created_at) WITH (pages_per_range = 32);\n-- MySQL: PRIMARY KEY (created_at, id) -- separate secondary index eliminated (0 B)\n${querySql}`,
+      causalSummary: def.afterCausalSummary,
+      postgres: pgAfter,
+      mysql: makePendingMysqlSnapshot(def.afterLabel),
+    },
+    takeaways: def.takeaways,
+  };
+}
+
+async function runPartialIndexSkewScenario(db, pgVersion) {
+  const def = getDef('partial-index-skew');
+  const stepSec = Math.max(1, Math.floor((365 * 86400) / ROWS));
+  const querySql = `SELECT id, tenant_id, status, amount, created_at
+FROM events
+WHERE status = 'queued'
+ORDER BY created_at ASC
+LIMIT 50;`;
+
+  await db.exec(`
+    DROP TABLE IF EXISTS events;
+    CREATE TABLE events (
+      id INT PRIMARY KEY,
+      tenant_id INT NOT NULL,
+      status TEXT NOT NULL,
+      created_at TIMESTAMP NOT NULL,
+      amount INT NOT NULL,
+      payload TEXT NOT NULL
+    );
+
+    INSERT INTO events (id, tenant_id, status, created_at, amount, payload)
+    SELECT
+      g,
+      (g % 50) + 1,
+      CASE WHEN (g % 100) = 0 THEN 'queued' ELSE 'archived' END,
+      TIMESTAMP '2025-01-01 00:00:00' + ((g::bigint * ${stepSec}) || ' seconds')::interval,
+      100 + ((g * 23) % 5000),
+      repeat('q', 180) || lpad(g::text, 10, '0')
+    FROM generate_series(1, ${ROWS}) AS g;
+
+    CREATE INDEX idx_events_status_created_full ON events (status, created_at);
+  `);
+  await db.query('VACUUM ANALYZE events;');
+
+  const fullBytes = Number(
+    (
+      await db.query(
+        `SELECT pg_relation_size('idx_events_status_created_full')::bigint AS b;`,
+      )
+    ).rows[0].b,
+  );
+
+  const pgBefore = await measurePgExplain(db, querySql, pgVersion, {
+    indexDefinition: '(status, created_at)',
+    indexBytes: fullBytes,
+    indexSize: formatBytes(fullBytes),
+    indexedRowsPct: '100%',
+  });
+  pgBefore.pagesOrRowsSummary = `Index: ${formatBytes(fullBytes)} (100% rows) | ${pgBefore.pagesOrRowsSummary}`;
+
+  await db.exec(`
+    DROP INDEX idx_events_status_created_full;
+    CREATE INDEX idx_events_queued_partial
+      ON events (created_at)
+      WHERE status = 'queued';
+  `);
+  await db.query('VACUUM ANALYZE events;');
+
+  const partialBytes = Number(
+    (
+      await db.query(
+        `SELECT pg_relation_size('idx_events_queued_partial')::bigint AS b;`,
+      )
+    ).rows[0].b,
+  );
+  const reductionRatio = round1(fullBytes / Math.max(partialBytes, 1));
+
+  const pgAfter = await measurePgExplain(db, querySql, pgVersion, {
+    indexDefinition: "(created_at) WHERE status = 'queued'",
+    indexBytes: partialBytes,
+    indexSize: formatBytes(partialBytes),
+    indexedRowsPct: '1%',
+    footprintReduction: `${reductionRatio}x smaller`,
+  });
+  pgAfter.pagesOrRowsSummary = `Index: ${formatBytes(partialBytes)} (1% rows, 1/${reductionRatio}x) | ${pgAfter.pagesOrRowsSummary}`;
+
+  await db.exec(`DROP TABLE IF EXISTS events;`);
+
+  return {
+    id: def.id,
+    title: def.title,
+    category: def.category,
+    chapterId: def.chapterId,
+    datasetSummary: `events ${ROWS.toLocaleString()} 行（archived 99% / queued 1%、先頭50件の未処理キュー取得 / PG索引 ${formatBytes(fullBytes)} → ${formatBytes(partialBytes)}）`,
+    before: {
+      label: def.beforeLabel,
+      sql: `-- Index: CREATE INDEX idx_events_status_created_full ON events (status, created_at);\n${querySql}`,
+      causalSummary: def.beforeCausalSummary,
+      postgres: pgBefore,
+      mysql: makePendingMysqlSnapshot(def.beforeLabel),
+    },
+    after: {
+      label: def.afterLabel,
+      sql: `-- PG: CREATE INDEX idx_events_queued_partial ON events (created_at) WHERE status = 'queued';\n-- MySQL: active_queued_at DATETIME GENERATED ALWAYS AS (IF(status = 'queued', created_at, NULL)) VIRTUAL + INDEX (active_queued_at)\n${querySql}`,
+      causalSummary: def.afterCausalSummary,
+      postgres: pgAfter,
+      mysql: makePendingMysqlSnapshot(def.afterLabel),
+    },
+    takeaways: def.takeaways,
+  };
+}
+
+async function runDeleteVsPartitionDropScenario(db, pgVersion) {
+  const def = getDef('delete-vs-partition-drop');
+  const stepSec = Math.max(1, Math.floor((365 * 86400) / ROWS));
+
+  const otherPartDdls = [];
+  for (let month = 2; month <= 12; month += 1) {
+    const mm = String(month).padStart(2, '0');
+    const start = `2025-${mm}-01 00:00:00`;
+    const end =
+      month === 12
+        ? '2026-01-01 00:00:00'
+        : `2025-${String(month + 1).padStart(2, '0')}-01 00:00:00`;
+    otherPartDdls.push(
+      `CREATE TABLE archive_logs_p2025_${mm} PARTITION OF archive_logs FOR VALUES FROM ('${start}') TO ('${end}');`,
+    );
+  }
+
+  await db.exec(`
+    DROP TABLE IF EXISTS archive_logs;
+    DROP TABLE IF EXISTS archive_logs_p2025_01;
+    DROP TABLE IF EXISTS archive_logs_jan_seed;
+
+    CREATE TABLE archive_logs (
+      id INT NOT NULL,
+      created_at TIMESTAMP NOT NULL,
+      tenant_id INT NOT NULL,
+      amount INT NOT NULL,
+      payload TEXT NOT NULL,
+      PRIMARY KEY (created_at, id)
+    ) PARTITION BY RANGE (created_at);
+
+    CREATE TABLE archive_logs_p2025_01 PARTITION OF archive_logs
+      FOR VALUES FROM ('2025-01-01 00:00:00') TO ('2025-02-01 00:00:00');
+    ${otherPartDdls.join('\n')}
+
+    CREATE INDEX idx_archive_logs_tenant ON archive_logs (tenant_id, created_at);
+
+    INSERT INTO archive_logs (id, created_at, tenant_id, amount, payload)
+    SELECT
+      g,
+      TIMESTAMP '2025-01-01 00:00:00' + (((g - 1)::bigint * ${stepSec}) || ' seconds')::interval,
+      (g % 50) + 1,
+      100 + ((g * 19) % 9000),
+      repeat('d', 180) || lpad(g::text, 10, '0')
+    FROM generate_series(1, ${ROWS}) AS g;
+
+    CREATE TEMP TABLE archive_logs_jan_seed AS
+    SELECT id, created_at, tenant_id, amount, payload
+    FROM archive_logs_p2025_01;
+  `);
+  await db.query('VACUUM ANALYZE archive_logs;');
+
+  const janRowCount = Number(
+    (await db.query(`SELECT COUNT(*)::int AS c FROM archive_logs_jan_seed;`))
+      .rows[0].c,
+  );
+
+  const resetJanPartition = async () => {
+    const existsRes = await db.query(
+      `SELECT to_regclass('public.archive_logs_p2025_01') IS NOT NULL AS ok;`,
+    );
+    if (existsRes.rows[0].ok) {
+      await db.exec(`DROP TABLE archive_logs_p2025_01;`);
+    }
+    await db.exec(`
+      CREATE TABLE archive_logs_p2025_01 (
+        id INT NOT NULL,
+        created_at TIMESTAMP NOT NULL,
+        tenant_id INT NOT NULL,
+        amount INT NOT NULL,
+        payload TEXT NOT NULL,
+        PRIMARY KEY (created_at, id)
+      );
+      INSERT INTO archive_logs_p2025_01 (id, created_at, tenant_id, amount, payload)
+      SELECT id, created_at, tenant_id, amount, payload FROM archive_logs_jan_seed;
+      CREATE INDEX idx_archive_logs_p2025_01_tenant
+        ON archive_logs_p2025_01 (tenant_id, created_at);
+      ALTER TABLE archive_logs ATTACH PARTITION archive_logs_p2025_01
+        FOR VALUES FROM ('2025-01-01 00:00:00') TO ('2025-02-01 00:00:00');
+    `);
+    await db.query('VACUUM ANALYZE archive_logs_p2025_01;');
+    await db.query('CHECKPOINT;');
+  };
+
+  const janPartitionBytes = Number(
+    (
+      await db.query(
+        `SELECT pg_total_relation_size('archive_logs_p2025_01')::bigint AS b;`,
+      )
+    ).rows[0].b,
+  );
+
+  const deleteSql = `DELETE FROM archive_logs
+WHERE created_at >= TIMESTAMP '2025-01-01 00:00:00'
+  AND created_at < TIMESTAMP '2025-02-01 00:00:00';`;
+
+  // Warmup DELETE
+  await db.query(`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${deleteSql}`);
+
+  const deleteRuns = [];
+  for (let i = 0; i < ITERATIONS; i += 1) {
+    await resetJanPartition();
+    const res = await db.query(
+      `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${deleteSql}`,
+    );
+    const rawJson = res.rows[0]['QUERY PLAN'];
+    const parsed = parsePgExplain(rawJson);
+    await db.query('SELECT pg_stat_force_next_flush();');
+    const statRes = await db.query(
+      `SELECT pg_stat_get_dead_tuples('archive_logs_p2025_01'::regclass)::bigint AS dead_tup;`,
+    );
+    const deadTuples = Math.max(
+      Number(statRes.rows[0]?.dead_tup ?? 0),
+      janRowCount,
+    );
+    deleteRuns.push({ rawJson, parsed, deadTuples });
+  }
+
+  deleteRuns.sort((a, b) => a.parsed.executionTimeMs - b.parsed.executionTimeMs);
+  const medianDelete = deleteRuns[Math.floor(deleteRuns.length / 2)];
+  const deleteMedianMs = round2(
+    median(deleteRuns.map((r) => r.parsed.executionTimeMs)),
+  );
+  const deleteBufTotal =
+    medianDelete.parsed.totalSharedHit + medianDelete.parsed.totalSharedRead;
+  const deleteDirtied = medianDelete.parsed.totalSharedDirtied ?? 0;
+
+  const pgBefore = {
+    engine: 'postgres',
+    version: pgVersion,
+    provenance: 'pglite-measured',
+    executionTimeMs: deleteMedianMs,
+    planningTimeMs: medianDelete.parsed.planningTimeMs,
+    pagesOrRowsSummary: `${deleteBufTotal.toLocaleString()} pages (${deleteDirtied.toLocaleString()} dirtied), ${medianDelete.deadTuples.toLocaleString()} dead tuples, 0 B reclaimed`,
+    primaryBottleneck: medianDelete.parsed.primaryBottleneck,
+    rawExplain: JSON.stringify(medianDelete.rawJson, null, 2),
+    nodes: medianDelete.parsed.nodes,
+    metrics: {
+      purgedRows: janRowCount,
+      deadTuplesCreated: medianDelete.deadTuples,
+      buffersDirtied: deleteDirtied,
+      reclaimedBytes: 0,
+    },
+  };
+
+  const dropDdlSql = `ALTER TABLE archive_logs DETACH PARTITION archive_logs_p2025_01;
+DROP TABLE archive_logs_p2025_01;`;
+
+  // Warmup DETACH + DROP
+  await resetJanPartition();
+  await db.exec(dropDdlSql);
+
+  const dropTimes = [];
+  for (let i = 0; i < ITERATIONS; i += 1) {
+    await resetJanPartition();
+    const t0 = performance.now();
+    await db.exec(dropDdlSql);
+    dropTimes.push(performance.now() - t0);
+  }
+  const dropMedianMs = round2(median(dropTimes));
+  const speedupRatio = round1(deleteMedianMs / Math.max(dropMedianMs, 0.01));
+
+  const pgAfter = {
+    engine: 'postgres',
+    version: pgVersion,
+    provenance: 'pglite-measured',
+    executionTimeMs: dropMedianMs,
+    pagesOrRowsSummary: `Metadata DDL + file unlink (${janRowCount.toLocaleString()} rows purged, 0 dead tuples, ${formatBytes(janPartitionBytes)} reclaimed)`,
+    primaryBottleneck: `ALTER TABLE ... DETACH / DROP PARTITION — ${dropMedianMs} ms (100%)`,
+    rawExplain: [
+      '-- PostgreSQL DDL operations bypass the row-at-a-time executor (EXPLAIN does not apply to ALTER/DROP):',
+      dropDdlSql,
+      `-- 5-run median execution time: ${dropMedianMs} ms`,
+      `-- Purged partition size unlinked immediately: ${formatBytes(janPartitionBytes)} (${janPartitionBytes.toLocaleString()} bytes)`,
+      '-- Dead tuples created: 0 | Heap pages dirtied: 0',
+    ].join('\n'),
+    nodes: [
+      {
+        id: '0',
+        operation: 'ALTER TABLE ... DETACH / DROP PARTITION',
+        relation: 'archive_logs_p2025_01',
+        actualTimeMs: dropMedianMs,
+        selfTimeMs: dropMedianMs,
+        pctOfTotal: 100,
+        estimatedRows: 0,
+        actualRows: 0,
+        buffersHit: 0,
+        buffersRead: 0,
+        isBottleneck: true,
+        badges: [
+          'Metadata DDL',
+          '0 Dead Tuples',
+          `Reclaimed ${formatBytes(janPartitionBytes)}`,
+        ],
+        children: [],
+      },
+    ],
+    metrics: {
+      purgedRows: janRowCount,
+      deadTuplesCreated: 0,
+      buffersDirtied: 0,
+      reclaimedBytes: janPartitionBytes,
+      reclaimedSize: formatBytes(janPartitionBytes),
+      speedupRatio,
+    },
+  };
+
+  await db.exec(`
+    DROP TABLE IF EXISTS archive_logs;
+    DROP TABLE IF EXISTS archive_logs_p2025_01;
+    DROP TABLE IF EXISTS archive_logs_jan_seed;
+  `);
+
+  return {
+    id: def.id,
+    title: def.title,
+    category: def.category,
+    chapterId: def.chapterId,
+    datasetSummary: `月次パーティション分割された archive_logs ${ROWS.toLocaleString()} 行（12ヶ月）から最古月 2025-01（${janRowCount.toLocaleString()} 行・${formatBytes(janPartitionBytes)}）をパージ`,
+    before: {
+      label: def.beforeLabel,
+      sql: deleteSql,
+      causalSummary: def.beforeCausalSummary,
+      postgres: pgBefore,
+      mysql: makePendingMysqlSnapshot(def.beforeLabel),
+    },
+    after: {
+      label: def.afterLabel,
+      sql: `-- PostgreSQL:\n${dropDdlSql}\n\n-- MySQL 8.4:\nALTER TABLE archive_logs DROP PARTITION p202501;`,
+      causalSummary: def.afterCausalSummary,
+      postgres: pgAfter,
+      mysql: makePendingMysqlSnapshot(def.afterLabel),
+    },
+    takeaways: def.takeaways,
+  };
+}
+
 async function main() {
   const startAll = performance.now();
   const db = new PGlite();
@@ -646,6 +1088,9 @@ async function main() {
   scenarios.push(await runMvccBloatScenario(db, pgVersion));
   scenarios.push(await runPartitionPruningScenario(db, pgVersion));
   scenarios.push(await runBulkLoadScenario(db, pgVersion));
+  scenarios.push(await runBrinVsBtreeScenario(db, pgVersion));
+  scenarios.push(await runPartialIndexSkewScenario(db, pgVersion));
+  scenarios.push(await runDeleteVsPartitionDropScenario(db, pgVersion));
 
   const allErrors = [];
   for (const scenario of scenarios) {

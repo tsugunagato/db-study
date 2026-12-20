@@ -3,26 +3,26 @@
   "title": "MVCC肥大化: 大量UPDATE直後 (Dead Tuples) vs VACUUM後",
   "category": "MVCCと肥大化",
   "chapterId": "ch3-mvcc",
-  "datasetSummary": "bloat_demo 20,000 行に対し全件 UPDATE を4回連続実行（PG: 23.67 MB → 4.74 MB / MySQL: 5.52 MB → 5.52 MB）",
+  "datasetSummary": "bloat_demo 20,000 行に対し全件 UPDATE を4回連続実行（肥大化時 23.67 MB → VACUUM FULL 後 4.74 MB）",
   "before": {
     "label": "連続 UPDATE 直後（Dead Tuples 蓄積・肥大化状態）",
-    "sql": "-- 4 rounds of full-table UPDATE without VACUUM / OPTIMIZE\nSELECT COUNT(*) AS row_count, SUM(counter) AS total_updates\nFROM bloat_demo\nWHERE counter > 0;",
+    "sql": "-- 4 rounds of full-table UPDATE without VACUUM\nSELECT COUNT(*) AS row_count, SUM(counter) AS total_updates\nFROM bloat_demo\nWHERE counter > 0;",
     "causalSummary": "複数回の全件 UPDATE により旧バージョンのタプルがヒープ上に蓄積し、実効行数に対して物理ページ数が数倍に膨れ上がる。",
     "postgres": {
       "engine": "postgres",
-      "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
-      "provenance": "docker-measured",
-      "executionTimeMs": 3.21,
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 7.43,
       "pagesOrRowsSummary": "3,030 pages (3,030 hit, 0 read), 1 rows out",
-      "primaryBottleneck": "Seq Scan on bloat_demo — 2.1 ms (65.4%)",
-      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Aggregate\",\n      \"Strategy\": \"Plain\",\n      \"Partial Mode\": \"Simple\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 3380,\n      \"Total Cost\": 3380.01,\n      \"Plan Rows\": 1,\n      \"Plan Width\": 16,\n      \"Actual Startup Time\": 3.204,\n      \"Actual Total Time\": 3.204,\n      \"Actual Rows\": 1,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 3030,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Seq Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Relation Name\": \"bloat_demo\",\n          \"Alias\": \"bloat_demo\",\n          \"Startup Cost\": 0,\n          \"Total Cost\": 3280,\n          \"Plan Rows\": 20000,\n          \"Plan Width\": 4,\n          \"Actual Startup Time\": 0.1,\n          \"Actual Total Time\": 2.098,\n          \"Actual Rows\": 20000,\n          \"Actual Loops\": 1,\n          \"Filter\": \"(counter > 0)\",\n          \"Rows Removed by Filter\": 0,\n          \"Shared Hit Blocks\": 3030,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.025,\n    \"Triggers\": [],\n    \"Execution Time\": 3.213\n  }\n]",
+      "primaryBottleneck": "Seq Scan on bloat_demo — 4.88 ms (65.7%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Aggregate\",\n      \"Strategy\": \"Plain\",\n      \"Partial Mode\": \"Simple\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 10000003380,\n      \"Total Cost\": 10000003380.01,\n      \"Plan Rows\": 1,\n      \"Plan Width\": 16,\n      \"Actual Startup Time\": 7.412,\n      \"Actual Total Time\": 7.413,\n      \"Actual Rows\": 1,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 3030,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Seq Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Relation Name\": \"bloat_demo\",\n          \"Alias\": \"bloat_demo\",\n          \"Startup Cost\": 10000000000,\n          \"Total Cost\": 10000003280,\n          \"Plan Rows\": 20000,\n          \"Plan Width\": 4,\n          \"Actual Startup Time\": 0.172,\n          \"Actual Total Time\": 4.875,\n          \"Actual Rows\": 20000,\n          \"Actual Loops\": 1,\n          \"Filter\": \"(counter > 0)\",\n          \"Rows Removed by Filter\": 0,\n          \"Shared Hit Blocks\": 3030,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.07,\n    \"Triggers\": [],\n    \"Execution Time\": 7.432\n  }\n]",
       "nodes": [
         {
           "id": "0",
           "operation": "Aggregate",
-          "actualTimeMs": 3.2,
-          "selfTimeMs": 1.1,
-          "pctOfTotal": 34.3,
+          "actualTimeMs": 7.41,
+          "selfTimeMs": 2.53,
+          "pctOfTotal": 34.1,
           "estimatedRows": 1,
           "actualRows": 1,
           "isBottleneck": false,
@@ -31,9 +31,9 @@
             {
               "id": "0.0",
               "operation": "Seq Scan",
-              "actualTimeMs": 2.1,
-              "selfTimeMs": 2.1,
-              "pctOfTotal": 65.4,
+              "actualTimeMs": 4.88,
+              "selfTimeMs": 4.88,
+              "pctOfTotal": 65.7,
               "estimatedRows": 20000,
               "actualRows": 20000,
               "isBottleneck": true,
@@ -50,7 +50,7 @@
           "buffersRead": 0
         }
       ],
-      "planningTimeMs": 0.02,
+      "planningTimeMs": 0.04,
       "metrics": {
         "tableBytes": 24821760,
         "tableSize": "23.67 MB",
@@ -59,83 +59,34 @@
     },
     "mysql": {
       "engine": "mysql",
-      "version": "MySQL 8.4.13",
-      "provenance": "docker-measured",
-      "executionTimeMs": 4.67,
-      "pagesOrRowsSummary": "20,000 max rows examined, 1 rows out",
-      "primaryBottleneck": "Table scan on bloat_demo on bloat_demo — 2.29 ms (49%)",
-      "rawExplain": "-> Aggregate: count(0), sum(bloat_demo.counter)  (cost=2728 rows=1) (actual time=4.67..4.67 rows=1 loops=1)\n    -> Filter: (bloat_demo.counter > 0)  (cost=2068 rows=6599) (actual time=0.151..3.64 rows=20000 loops=1)\n        -> Table scan on bloat_demo  (cost=2068 rows=19800) (actual time=0.15..2.29 rows=20000 loops=1)\n",
-      "nodes": [
-        {
-          "id": "0",
-          "operation": "Aggregate",
-          "actualTimeMs": 4.67,
-          "selfTimeMs": 1.03,
-          "pctOfTotal": 22.1,
-          "estimatedRows": 1,
-          "actualRows": 1,
-          "isBottleneck": false,
-          "badges": [],
-          "children": [
-            {
-              "id": "0.0",
-              "operation": "Filter",
-              "actualTimeMs": 3.64,
-              "selfTimeMs": 1.35,
-              "pctOfTotal": 28.9,
-              "estimatedRows": 6599,
-              "actualRows": 20000,
-              "isBottleneck": false,
-              "badges": [
-                "Filter"
-              ],
-              "children": [
-                {
-                  "id": "0.0.0",
-                  "operation": "Table scan on bloat_demo",
-                  "actualTimeMs": 2.29,
-                  "selfTimeMs": 2.29,
-                  "pctOfTotal": 49,
-                  "estimatedRows": 19800,
-                  "actualRows": 20000,
-                  "isBottleneck": true,
-                  "badges": [
-                    "Table Scan"
-                  ],
-                  "children": [],
-                  "relation": "bloat_demo"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "metrics": {
-        "tableBytes": 5783552,
-        "tableSize": "5.52 MB",
-        "updateRounds": 4
-      }
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: 連続 UPDATE 直後（Dead Tuples 蓄積・肥大化状態）\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
     }
   },
   "after": {
     "label": "VACUUM FULL / OPTIMIZE 実行後（コンパクト化）",
-    "sql": "-- PG: VACUUM FULL ANALYZE bloat_demo; / MySQL: OPTIMIZE TABLE bloat_demo;\nSELECT COUNT(*) AS row_count, SUM(counter) AS total_updates\nFROM bloat_demo\nWHERE counter > 0;",
+    "sql": "-- After VACUUM FULL ANALYZE bloat_demo;\nSELECT COUNT(*) AS row_count, SUM(counter) AS total_updates\nFROM bloat_demo\nWHERE counter > 0;",
     "causalSummary": "テーブル再構築により Dead Tuples が回収され物理ページ数が最小化されるため、同一クエリの走査コストが大幅に減少する。",
     "postgres": {
       "engine": "postgres",
-      "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
-      "provenance": "docker-measured",
-      "executionTimeMs": 2.77,
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 6.17,
       "pagesOrRowsSummary": "607 pages (607 hit, 0 read), 1 rows out",
-      "primaryBottleneck": "Seq Scan on bloat_demo — 1.62 ms (58.5%)",
-      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Aggregate\",\n      \"Strategy\": \"Plain\",\n      \"Partial Mode\": \"Simple\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 957,\n      \"Total Cost\": 957.01,\n      \"Plan Rows\": 1,\n      \"Plan Width\": 16,\n      \"Actual Startup Time\": 2.756,\n      \"Actual Total Time\": 2.756,\n      \"Actual Rows\": 1,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 607,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Seq Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Relation Name\": \"bloat_demo\",\n          \"Alias\": \"bloat_demo\",\n          \"Startup Cost\": 0,\n          \"Total Cost\": 857,\n          \"Plan Rows\": 20000,\n          \"Plan Width\": 4,\n          \"Actual Startup Time\": 0.004,\n          \"Actual Total Time\": 1.617,\n          \"Actual Rows\": 20000,\n          \"Actual Loops\": 1,\n          \"Filter\": \"(counter > 0)\",\n          \"Rows Removed by Filter\": 0,\n          \"Shared Hit Blocks\": 607,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.024,\n    \"Triggers\": [],\n    \"Execution Time\": 2.765\n  }\n]",
+      "primaryBottleneck": "Seq Scan on bloat_demo — 3.46 ms (56.1%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Aggregate\",\n      \"Strategy\": \"Plain\",\n      \"Partial Mode\": \"Simple\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 10000000957,\n      \"Total Cost\": 10000000957.01,\n      \"Plan Rows\": 1,\n      \"Plan Width\": 16,\n      \"Actual Startup Time\": 6.16,\n      \"Actual Total Time\": 6.16,\n      \"Actual Rows\": 1,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 607,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Seq Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Relation Name\": \"bloat_demo\",\n          \"Alias\": \"bloat_demo\",\n          \"Startup Cost\": 10000000000,\n          \"Total Cost\": 10000000857,\n          \"Plan Rows\": 20000,\n          \"Plan Width\": 4,\n          \"Actual Startup Time\": 0.004,\n          \"Actual Total Time\": 3.461,\n          \"Actual Rows\": 20000,\n          \"Actual Loops\": 1,\n          \"Filter\": \"(counter > 0)\",\n          \"Rows Removed by Filter\": 0,\n          \"Shared Hit Blocks\": 607,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.026,\n    \"Triggers\": [],\n    \"Execution Time\": 6.17\n  }\n]",
       "nodes": [
         {
           "id": "0",
           "operation": "Aggregate",
-          "actualTimeMs": 2.76,
-          "selfTimeMs": 1.14,
-          "pctOfTotal": 41.2,
+          "actualTimeMs": 6.16,
+          "selfTimeMs": 2.7,
+          "pctOfTotal": 43.8,
           "estimatedRows": 1,
           "actualRows": 1,
           "isBottleneck": false,
@@ -144,9 +95,9 @@
             {
               "id": "0.0",
               "operation": "Seq Scan",
-              "actualTimeMs": 1.62,
-              "selfTimeMs": 1.62,
-              "pctOfTotal": 58.5,
+              "actualTimeMs": 3.46,
+              "selfTimeMs": 3.46,
+              "pctOfTotal": 56.1,
               "estimatedRows": 20000,
               "actualRows": 20000,
               "isBottleneck": true,
@@ -163,7 +114,7 @@
           "buffersRead": 0
         }
       ],
-      "planningTimeMs": 0.02,
+      "planningTimeMs": 0.03,
       "metrics": {
         "tableBytes": 4972544,
         "tableSize": "4.74 MB",
@@ -172,61 +123,13 @@
     },
     "mysql": {
       "engine": "mysql",
-      "version": "MySQL 8.4.13",
-      "provenance": "docker-measured",
-      "executionTimeMs": 4.7,
-      "pagesOrRowsSummary": "20,000 max rows examined, 1 rows out",
-      "primaryBottleneck": "Table scan on bloat_demo on bloat_demo — 2.32 ms (49.4%)",
-      "rawExplain": "-> Aggregate: count(0), sum(bloat_demo.counter)  (cost=2983 rows=1) (actual time=4.7..4.7 rows=1 loops=1)\n    -> Filter: (bloat_demo.counter > 0)  (cost=2326 rows=6577) (actual time=0.156..3.68 rows=20000 loops=1)\n        -> Table scan on bloat_demo  (cost=2326 rows=19734) (actual time=0.155..2.32 rows=20000 loops=1)\n",
-      "nodes": [
-        {
-          "id": "0",
-          "operation": "Aggregate",
-          "actualTimeMs": 4.7,
-          "selfTimeMs": 1.02,
-          "pctOfTotal": 21.7,
-          "estimatedRows": 1,
-          "actualRows": 1,
-          "isBottleneck": false,
-          "badges": [],
-          "children": [
-            {
-              "id": "0.0",
-              "operation": "Filter",
-              "actualTimeMs": 3.68,
-              "selfTimeMs": 1.36,
-              "pctOfTotal": 28.9,
-              "estimatedRows": 6577,
-              "actualRows": 20000,
-              "isBottleneck": false,
-              "badges": [
-                "Filter"
-              ],
-              "children": [
-                {
-                  "id": "0.0.0",
-                  "operation": "Table scan on bloat_demo",
-                  "actualTimeMs": 2.32,
-                  "selfTimeMs": 2.32,
-                  "pctOfTotal": 49.4,
-                  "estimatedRows": 19734,
-                  "actualRows": 20000,
-                  "isBottleneck": true,
-                  "badges": [
-                    "Table Scan"
-                  ],
-                  "children": [],
-                  "relation": "bloat_demo"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "metrics": {
-        "tableBytes": 5783552,
-        "tableSize": "5.52 MB"
-      }
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: VACUUM FULL / OPTIMIZE 実行後（コンパクト化）\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
     }
   },
   "takeaways": [

@@ -1,0 +1,159 @@
+{
+  "id": "brin-vs-btree-footprint",
+  "title": "インデックス容量: B-Tree vs BRIN / 時間順クラスタ主キー",
+  "category": "20TB容量とインデックス",
+  "chapterId": "ch7-storage-footprint",
+  "datasetSummary": "archive_logs 50,000 行（created_at 単調増加の追記ログ、テーブル本体 11.84 MB、7日間レンジ集計 / B-Tree 1.09 MB → BRIN 24 KB）",
+  "before": {
+    "label": "標準 B-Tree インデックス (created_at)",
+    "sql": "-- Index: CREATE INDEX idx_archive_logs_created_btree ON archive_logs (created_at);\nSELECT COUNT(*) AS log_count, SUM(amount) AS total_amount\nFROM archive_logs\nWHERE created_at >= TIMESTAMP '2025-07-01 00:00:00'\n  AND created_at < TIMESTAMP '2025-07-08 00:00:00';",
+    "causalSummary": "B-Tree は全行のキーと TID（MySQL は主キー値）をリーフページに保持するため、20TB 級の追記ログではインデックス単体で数百 GB を消費しバッファキャッシュのヒット率を押し下げる。",
+    "postgres": {
+      "engine": "postgres",
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 0.34,
+      "pagesOrRowsSummary": "Index: 1.09 MB | 35 pages (35 hit, 0 read), 1 rows out",
+      "primaryBottleneck": "Index Scan (idx_archive_logs_created_btree) — 0.19 ms (55.9%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Aggregate\",\n      \"Strategy\": \"Plain\",\n      \"Partial Mode\": \"Simple\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 67.94,\n      \"Total Cost\": 67.95,\n      \"Plan Rows\": 1,\n      \"Plan Width\": 16,\n      \"Actual Startup Time\": 0.328,\n      \"Actual Total Time\": 0.329,\n      \"Actual Rows\": 1,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 35,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Forward\",\n          \"Index Name\": \"idx_archive_logs_created_btree\",\n          \"Relation Name\": \"archive_logs\",\n          \"Alias\": \"archive_logs\",\n          \"Startup Cost\": 0.29,\n          \"Total Cost\": 63.21,\n          \"Plan Rows\": 946,\n          \"Plan Width\": 4,\n          \"Actual Startup Time\": 0.004,\n          \"Actual Total Time\": 0.187,\n          \"Actual Rows\": 960,\n          \"Actual Loops\": 1,\n          \"Index Cond\": \"((created_at >= '2025-07-01 00:00:00'::timestamp without time zone) AND (created_at < '2025-07-08 00:00:00'::timestamp without time zone))\",\n          \"Rows Removed by Index Recheck\": 0,\n          \"Shared Hit Blocks\": 35,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.02,\n    \"Triggers\": [],\n    \"Execution Time\": 0.335\n  }\n]",
+      "nodes": [
+        {
+          "id": "0",
+          "operation": "Aggregate",
+          "actualTimeMs": 0.33,
+          "selfTimeMs": 0.14,
+          "pctOfTotal": 41.2,
+          "estimatedRows": 1,
+          "actualRows": 1,
+          "isBottleneck": false,
+          "badges": [],
+          "children": [
+            {
+              "id": "0.0",
+              "operation": "Index Scan",
+              "actualTimeMs": 0.19,
+              "selfTimeMs": 0.19,
+              "pctOfTotal": 55.9,
+              "estimatedRows": 946,
+              "actualRows": 960,
+              "isBottleneck": true,
+              "badges": [],
+              "children": [],
+              "relation": "archive_logs",
+              "indexName": "idx_archive_logs_created_btree",
+              "buffersHit": 35,
+              "buffersRead": 0
+            }
+          ],
+          "buffersHit": 35,
+          "buffersRead": 0
+        }
+      ],
+      "planningTimeMs": 0.02,
+      "metrics": {
+        "indexType": "B-Tree",
+        "indexBytes": 1138688,
+        "indexSize": "1.09 MB",
+        "tableBytes": 12419072,
+        "tableSize": "11.84 MB"
+      }
+    },
+    "mysql": {
+      "engine": "mysql",
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: 標準 B-Tree インデックス (created_at)\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
+    }
+  },
+  "after": {
+    "label": "PG: BRIN (pages_per_range=32) / MySQL: 時間先行クラスタPK (created_at, id)",
+    "sql": "-- PG: CREATE INDEX idx_archive_logs_created_brin ON archive_logs USING brin (created_at) WITH (pages_per_range = 32);\n-- MySQL: PRIMARY KEY (created_at, id) -- separate secondary index eliminated (0 B)\nSELECT COUNT(*) AS log_count, SUM(amount) AS total_amount\nFROM archive_logs\nWHERE created_at >= TIMESTAMP '2025-07-01 00:00:00'\n  AND created_at < TIMESTAMP '2025-07-08 00:00:00';",
+    "causalSummary": "PostgreSQL の BRIN は連続 32 ページごとの最小・最大値のみを保持するため索引サイズが約 1/50〜1/200 に縮小しつつ Bitmap Index Scan で対象ブロックだけを走査する。BRIN を持たない MySQL InnoDB では (created_at, id) をクラスタ主キーに据えることで、別個のセカンダリ索引（0 B）を不要にしつつ連続リーフ走査に集約できる。",
+    "postgres": {
+      "engine": "postgres",
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 0.5,
+      "pagesOrRowsSummary": "Index: 24 KB (1/46.3x) | 66 pages (66 hit, 0 read), 1 rows out",
+      "primaryBottleneck": "Bitmap Heap Scan on archive_logs — 0.34 ms (68%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Aggregate\",\n      \"Strategy\": \"Plain\",\n      \"Partial Mode\": \"Simple\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 1471.09,\n      \"Total Cost\": 1471.1,\n      \"Plan Rows\": 1,\n      \"Plan Width\": 16,\n      \"Actual Startup Time\": 0.488,\n      \"Actual Total Time\": 0.489,\n      \"Actual Rows\": 1,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 66,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Bitmap Heap Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Relation Name\": \"archive_logs\",\n          \"Alias\": \"archive_logs\",\n          \"Startup Cost\": 12.25,\n          \"Total Cost\": 1466.3,\n          \"Plan Rows\": 957,\n          \"Plan Width\": 4,\n          \"Actual Startup Time\": 0.071,\n          \"Actual Total Time\": 0.354,\n          \"Actual Rows\": 960,\n          \"Actual Loops\": 1,\n          \"Recheck Cond\": \"((created_at >= '2025-07-01 00:00:00'::timestamp without time zone) AND (created_at < '2025-07-08 00:00:00'::timestamp without time zone))\",\n          \"Rows Removed by Index Recheck\": 1152,\n          \"Exact Heap Blocks\": 0,\n          \"Lossy Heap Blocks\": 64,\n          \"Shared Hit Blocks\": 66,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0,\n          \"Plans\": [\n            {\n              \"Node Type\": \"Bitmap Index Scan\",\n              \"Parent Relationship\": \"Outer\",\n              \"Parallel Aware\": false,\n              \"Async Capable\": false,\n              \"Index Name\": \"idx_archive_logs_created_brin\",\n              \"Startup Cost\": 0,\n              \"Total Cost\": 12.01,\n              \"Plan Rows\": 1042,\n              \"Plan Width\": 0,\n              \"Actual Startup Time\": 0.013,\n              \"Actual Total Time\": 0.013,\n              \"Actual Rows\": 640,\n              \"Actual Loops\": 1,\n              \"Index Cond\": \"((created_at >= '2025-07-01 00:00:00'::timestamp without time zone) AND (created_at < '2025-07-08 00:00:00'::timestamp without time zone))\",\n              \"Shared Hit Blocks\": 2,\n              \"Shared Read Blocks\": 0,\n              \"Shared Dirtied Blocks\": 0,\n              \"Shared Written Blocks\": 0,\n              \"Local Hit Blocks\": 0,\n              \"Local Read Blocks\": 0,\n              \"Local Dirtied Blocks\": 0,\n              \"Local Written Blocks\": 0,\n              \"Temp Read Blocks\": 0,\n              \"Temp Written Blocks\": 0\n            }\n          ]\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 1,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.021,\n    \"Triggers\": [],\n    \"Execution Time\": 0.496\n  }\n]",
+      "nodes": [
+        {
+          "id": "0",
+          "operation": "Aggregate",
+          "actualTimeMs": 0.49,
+          "selfTimeMs": 0.14,
+          "pctOfTotal": 28,
+          "estimatedRows": 1,
+          "actualRows": 1,
+          "isBottleneck": false,
+          "badges": [],
+          "children": [
+            {
+              "id": "0.0",
+              "operation": "Bitmap Heap Scan",
+              "actualTimeMs": 0.35,
+              "selfTimeMs": 0.34,
+              "pctOfTotal": 68,
+              "estimatedRows": 957,
+              "actualRows": 960,
+              "isBottleneck": true,
+              "badges": [],
+              "children": [
+                {
+                  "id": "0.0.0",
+                  "operation": "Bitmap Index Scan",
+                  "actualTimeMs": 0.01,
+                  "selfTimeMs": 0.01,
+                  "pctOfTotal": 2,
+                  "estimatedRows": 1042,
+                  "actualRows": 640,
+                  "isBottleneck": false,
+                  "badges": [
+                    "Bitmap Index"
+                  ],
+                  "children": [],
+                  "indexName": "idx_archive_logs_created_brin",
+                  "buffersHit": 2,
+                  "buffersRead": 0
+                }
+              ],
+              "relation": "archive_logs",
+              "buffersHit": 66,
+              "buffersRead": 0
+            }
+          ],
+          "buffersHit": 66,
+          "buffersRead": 0
+        }
+      ],
+      "planningTimeMs": 0.02,
+      "metrics": {
+        "indexType": "BRIN (pages_per_range=32)",
+        "indexBytes": 24576,
+        "indexSize": "24 KB",
+        "footprintReduction": "46.3x smaller",
+        "tableBytes": 12419072
+      }
+    },
+    "mysql": {
+      "engine": "mysql",
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: PG: BRIN (pages_per_range=32) / MySQL: 時間先行クラスタPK (created_at, id)\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
+    }
+  },
+  "takeaways": [
+    "PostgreSQL の BRIN は物理格納順と列値の相関（correlation ≈ 1.0）が高い追記型テーブルで劇的な省容量を発揮し、インデックスを常時メモリに乗せられる。",
+    "BRIN は行単位ではなくページレンジ単位の粗い絞り込み（Bitmap Index Scan + Recheck）を行うため、更新・削除で物理順序が崩れるテーブルには不向きである。",
+    "MySQL InnoDB には BRIN が存在しないため、時系列ログでは (created_at, id) をクラスタ主キーにしてセカンダリ索引自体を排除する設計が定番となる（主キーの一意性や単一行 ID 参照とのトレードオフを伴う）。"
+  ]
+}

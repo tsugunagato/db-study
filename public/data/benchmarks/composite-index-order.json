@@ -3,26 +3,26 @@
   "title": "複合インデックス列順: Range先行 vs Equality先行",
   "category": "インデックスと実行計画",
   "chapterId": "ch2-indexes",
-  "datasetSummary": "orders 200,000 行（希少テナント tenant_id=42 は約0.44%、期間条件は直近約33%）",
+  "datasetSummary": "orders 50,000 行（希少テナント tenant_id=42 は約0.44%、期間条件は直近約33%）",
   "before": {
     "label": "Range 先行インデックス (created_at, tenant_id)",
     "sql": "-- Index: CREATE INDEX idx_orders_range_first ON orders (created_at, tenant_id);\nSELECT id, tenant_id, status, amount, created_at\nFROM orders\nWHERE tenant_id = 42\n  AND created_at >= TIMESTAMP '2025-09-01 00:00:00'\nORDER BY created_at DESC\nLIMIT 50;",
     "causalSummary": "先頭列 created_at の範囲条件で広いリーフ区間を走査してから tenant_id でフィルタするため、不要なエントリ・ヒープ参照が大量に発生する。",
     "postgres": {
       "engine": "postgres",
-      "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
-      "provenance": "docker-measured",
-      "executionTimeMs": 0.26,
-      "pagesOrRowsSummary": "97 pages (97 hit, 0 read), 50 rows out",
-      "primaryBottleneck": "Index Scan (idx_orders_range_first) — 0.25 ms (96.2%)",
-      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Limit\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 0.42,\n      \"Total Cost\": 370.51,\n      \"Plan Rows\": 50,\n      \"Plan Width\": 26,\n      \"Actual Startup Time\": 0.037,\n      \"Actual Total Time\": 0.255,\n      \"Actual Rows\": 50,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 97,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Backward\",\n          \"Index Name\": \"idx_orders_range_first\",\n          \"Relation Name\": \"orders\",\n          \"Alias\": \"orders\",\n          \"Startup Cost\": 0.42,\n          \"Total Cost\": 2191.35,\n          \"Plan Rows\": 296,\n          \"Plan Width\": 26,\n          \"Actual Startup Time\": 0.036,\n          \"Actual Total Time\": 0.251,\n          \"Actual Rows\": 50,\n          \"Actual Loops\": 1,\n          \"Index Cond\": \"((created_at >= '2025-09-01 00:00:00'::timestamp without time zone) AND (tenant_id = 42))\",\n          \"Rows Removed by Index Recheck\": 0,\n          \"Shared Hit Blocks\": 97,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.04,\n    \"Triggers\": [],\n    \"Execution Time\": 0.264\n  }\n]",
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
+      "executionTimeMs": 0.32,
+      "pagesOrRowsSummary": "95 pages (95 hit, 0 read), 50 rows out",
+      "primaryBottleneck": "Index Scan (idx_orders_range_first) — 0.29 ms (90.6%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Limit\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 0.29,\n      \"Total Cost\": 370.31,\n      \"Plan Rows\": 50,\n      \"Plan Width\": 26,\n      \"Actual Startup Time\": 0.007,\n      \"Actual Total Time\": 0.301,\n      \"Actual Rows\": 50,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 95,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Backward\",\n          \"Index Name\": \"idx_orders_range_first\",\n          \"Relation Name\": \"orders\",\n          \"Alias\": \"orders\",\n          \"Startup Cost\": 0.29,\n          \"Total Cost\": 562.71,\n          \"Plan Rows\": 76,\n          \"Plan Width\": 26,\n          \"Actual Startup Time\": 0.007,\n          \"Actual Total Time\": 0.29,\n          \"Actual Rows\": 50,\n          \"Actual Loops\": 1,\n          \"Index Cond\": \"((created_at >= '2025-09-01 00:00:00'::timestamp without time zone) AND (tenant_id = 42))\",\n          \"Rows Removed by Index Recheck\": 0,\n          \"Shared Hit Blocks\": 95,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.032,\n    \"Triggers\": [],\n    \"Execution Time\": 0.315\n  }\n]",
       "nodes": [
         {
           "id": "0",
           "operation": "Limit",
-          "actualTimeMs": 0.26,
+          "actualTimeMs": 0.3,
           "selfTimeMs": 0.01,
-          "pctOfTotal": 3.8,
+          "pctOfTotal": 3.1,
           "estimatedRows": 50,
           "actualRows": 50,
           "isBottleneck": false,
@@ -31,72 +31,38 @@
             {
               "id": "0.0",
               "operation": "Index Scan",
-              "actualTimeMs": 0.25,
-              "selfTimeMs": 0.25,
-              "pctOfTotal": 96.2,
-              "estimatedRows": 296,
+              "actualTimeMs": 0.29,
+              "selfTimeMs": 0.29,
+              "pctOfTotal": 90.6,
+              "estimatedRows": 76,
               "actualRows": 50,
               "isBottleneck": true,
               "badges": [],
               "children": [],
               "relation": "orders",
               "indexName": "idx_orders_range_first",
-              "buffersHit": 97,
+              "buffersHit": 95,
               "buffersRead": 0
             }
           ],
-          "buffersHit": 97,
+          "buffersHit": 95,
           "buffersRead": 0
         }
       ],
-      "planningTimeMs": 0.04,
+      "planningTimeMs": 0.03,
       "metrics": {
         "indexDefinition": "(created_at, tenant_id)"
       }
     },
     "mysql": {
       "engine": "mysql",
-      "version": "MySQL 8.4.13",
-      "provenance": "docker-measured",
-      "executionTimeMs": 10.6,
-      "pagesOrRowsSummary": "50 max rows examined, 50 rows out",
-      "primaryBottleneck": "Index range scan on orders using idx_orders_range_first over ('2025-09-01 00 (idx_orders_range_first) — 10.6 ms (100%)",
-      "rawExplain": "-> Limit: 50 row(s)  (cost=20476 rows=50) (actual time=10.6..10.6 rows=50 loops=1)\n    -> Index range scan on orders using idx_orders_range_first over ('2025-09-01 00:00:00' <= created_at AND 42 <= tenant_id) (reverse), with index condition: ((orders.tenant_id = 42) and (orders.created_at >= TIMESTAMP'2025-09-01 00:00:00'))  (cost=20476 rows=98496) (actual time=10.6..10.6 rows=50 loops=1)\n",
-      "nodes": [
-        {
-          "id": "0",
-          "operation": "Limit",
-          "actualTimeMs": 10.6,
-          "selfTimeMs": 0,
-          "pctOfTotal": 0,
-          "estimatedRows": 50,
-          "actualRows": 50,
-          "isBottleneck": false,
-          "badges": [],
-          "children": [
-            {
-              "id": "0.0",
-              "operation": "Index range scan on orders using idx_orders_range_first over ('2025-09-01 00",
-              "actualTimeMs": 10.6,
-              "selfTimeMs": 10.6,
-              "pctOfTotal": 100,
-              "estimatedRows": 98496,
-              "actualRows": 50,
-              "isBottleneck": true,
-              "badges": [
-                "Index Scan",
-                "Row Misestimate"
-              ],
-              "children": [],
-              "relation": "orders",
-              "indexName": "idx_orders_range_first"
-            }
-          ]
-        }
-      ],
-      "metrics": {
-        "indexDefinition": "(created_at, tenant_id)"
-      }
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: Range 先行インデックス (created_at, tenant_id)\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
     }
   },
   "after": {
@@ -105,19 +71,19 @@
     "causalSummary": "先頭列 tenant_id の等価条件で希少テナントの狭い区間へ直接絞り込み、そのまま created_at DESC 順に LIMIT 件数だけ取得できる。",
     "postgres": {
       "engine": "postgres",
-      "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
-      "provenance": "docker-measured",
+      "version": "PostgreSQL 16.4 (PGlite WASM)",
+      "provenance": "pglite-measured",
       "executionTimeMs": 0.04,
       "pagesOrRowsSummary": "30 pages (30 hit, 0 read), 50 rows out",
-      "primaryBottleneck": "Index Scan (idx_orders_eq_first) — 0.03 ms (75%)",
-      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Limit\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 0.42,\n      \"Total Cost\": 196.95,\n      \"Plan Rows\": 50,\n      \"Plan Width\": 26,\n      \"Actual Startup Time\": 0.011,\n      \"Actual Total Time\": 0.031,\n      \"Actual Rows\": 50,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 30,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Forward\",\n          \"Index Name\": \"idx_orders_eq_first\",\n          \"Relation Name\": \"orders\",\n          \"Alias\": \"orders\",\n          \"Startup Cost\": 0.42,\n          \"Total Cost\": 986.98,\n          \"Plan Rows\": 251,\n          \"Plan Width\": 26,\n          \"Actual Startup Time\": 0.01,\n          \"Actual Total Time\": 0.027,\n          \"Actual Rows\": 50,\n          \"Actual Loops\": 1,\n          \"Index Cond\": \"((tenant_id = 42) AND (created_at >= '2025-09-01 00:00:00'::timestamp without time zone))\",\n          \"Rows Removed by Index Recheck\": 0,\n          \"Shared Hit Blocks\": 30,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.069,\n    \"Triggers\": [],\n    \"Execution Time\": 0.041\n  }\n]",
+      "primaryBottleneck": "Index Scan (idx_orders_eq_first) — 0.02 ms (50%)",
+      "rawExplain": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Limit\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Startup Cost\": 0.29,\n      \"Total Cost\": 198.91,\n      \"Plan Rows\": 50,\n      \"Plan Width\": 26,\n      \"Actual Startup Time\": 0.004,\n      \"Actual Total Time\": 0.029,\n      \"Actual Rows\": 50,\n      \"Actual Loops\": 1,\n      \"Shared Hit Blocks\": 30,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0,\n      \"Plans\": [\n        {\n          \"Node Type\": \"Index Scan\",\n          \"Parent Relationship\": \"Outer\",\n          \"Parallel Aware\": false,\n          \"Async Capable\": false,\n          \"Scan Direction\": \"Forward\",\n          \"Index Name\": \"idx_orders_eq_first\",\n          \"Relation Name\": \"orders\",\n          \"Alias\": \"orders\",\n          \"Startup Cost\": 0.29,\n          \"Total Cost\": 282.33,\n          \"Plan Rows\": 71,\n          \"Plan Width\": 26,\n          \"Actual Startup Time\": 0.003,\n          \"Actual Total Time\": 0.019,\n          \"Actual Rows\": 50,\n          \"Actual Loops\": 1,\n          \"Index Cond\": \"((tenant_id = 42) AND (created_at >= '2025-09-01 00:00:00'::timestamp without time zone))\",\n          \"Rows Removed by Index Recheck\": 0,\n          \"Shared Hit Blocks\": 30,\n          \"Shared Read Blocks\": 0,\n          \"Shared Dirtied Blocks\": 0,\n          \"Shared Written Blocks\": 0,\n          \"Local Hit Blocks\": 0,\n          \"Local Read Blocks\": 0,\n          \"Local Dirtied Blocks\": 0,\n          \"Local Written Blocks\": 0,\n          \"Temp Read Blocks\": 0,\n          \"Temp Written Blocks\": 0\n        }\n      ]\n    },\n    \"Planning\": {\n      \"Shared Hit Blocks\": 0,\n      \"Shared Read Blocks\": 0,\n      \"Shared Dirtied Blocks\": 0,\n      \"Shared Written Blocks\": 0,\n      \"Local Hit Blocks\": 0,\n      \"Local Read Blocks\": 0,\n      \"Local Dirtied Blocks\": 0,\n      \"Local Written Blocks\": 0,\n      \"Temp Read Blocks\": 0,\n      \"Temp Written Blocks\": 0\n    },\n    \"Planning Time\": 0.027,\n    \"Triggers\": [],\n    \"Execution Time\": 0.042\n  }\n]",
       "nodes": [
         {
           "id": "0",
           "operation": "Limit",
           "actualTimeMs": 0.03,
-          "selfTimeMs": 0,
-          "pctOfTotal": 0,
+          "selfTimeMs": 0.01,
+          "pctOfTotal": 25,
           "estimatedRows": 50,
           "actualRows": 50,
           "isBottleneck": false,
@@ -126,10 +92,10 @@
             {
               "id": "0.0",
               "operation": "Index Scan",
-              "actualTimeMs": 0.03,
-              "selfTimeMs": 0.03,
-              "pctOfTotal": 75,
-              "estimatedRows": 251,
+              "actualTimeMs": 0.02,
+              "selfTimeMs": 0.02,
+              "pctOfTotal": 50,
+              "estimatedRows": 71,
               "actualRows": 50,
               "isBottleneck": true,
               "badges": [],
@@ -144,53 +110,20 @@
           "buffersRead": 0
         }
       ],
-      "planningTimeMs": 0.04,
+      "planningTimeMs": 0.03,
       "metrics": {
         "indexDefinition": "(tenant_id, created_at DESC)"
       }
     },
     "mysql": {
       "engine": "mysql",
-      "version": "MySQL 8.4.13",
-      "provenance": "docker-measured",
-      "executionTimeMs": 0.07,
-      "pagesOrRowsSummary": "50 max rows examined, 50 rows out",
-      "primaryBottleneck": "Index range scan on orders using idx_orders_eq_first over (tenant_id = 42 AND created_at <= '2025-09-01 00 (idx_orders_eq_first) — 0.07 ms (100%)",
-      "rawExplain": "-> Limit: 50 row(s)  (cost=133 rows=50) (actual time=0.0622..0.07 rows=50 loops=1)\n    -> Index range scan on orders using idx_orders_eq_first over (tenant_id = 42 AND created_at <= '2025-09-01 00:00:00'), with index condition: ((orders.tenant_id = 42) and (orders.created_at >= TIMESTAMP'2025-09-01 00:00:00'))  (cost=133 rows=294) (actual time=0.0619..0.0667 rows=50 loops=1)\n",
-      "nodes": [
-        {
-          "id": "0",
-          "operation": "Limit",
-          "actualTimeMs": 0.07,
-          "selfTimeMs": 0,
-          "pctOfTotal": 0,
-          "estimatedRows": 50,
-          "actualRows": 50,
-          "isBottleneck": false,
-          "badges": [],
-          "children": [
-            {
-              "id": "0.0",
-              "operation": "Index range scan on orders using idx_orders_eq_first over (tenant_id = 42 AND created_at <= '2025-09-01 00",
-              "actualTimeMs": 0.07,
-              "selfTimeMs": 0.07,
-              "pctOfTotal": 100,
-              "estimatedRows": 294,
-              "actualRows": 50,
-              "isBottleneck": true,
-              "badges": [
-                "Index Scan"
-              ],
-              "children": [],
-              "relation": "orders",
-              "indexName": "idx_orders_eq_first"
-            }
-          ]
-        }
-      ],
-      "metrics": {
-        "indexDefinition": "(tenant_id, created_at DESC)"
-      }
+      "version": "MySQL 8.4 (pending Docker/CI run)",
+      "provenance": "pending-docker-ci",
+      "executionTimeMs": 0,
+      "pagesOrRowsSummary": "MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます",
+      "primaryBottleneck": "未計測 (pending-docker-ci)",
+      "rawExplain": "MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.\nVariant: Equality 先行インデックス (tenant_id, created_at DESC)\nRun `docker compose up -d && npm run bench:docker` or trigger `.github/workflows/benchmark.yml` on GitHub Actions to populate real MySQL 8.4 measurements.",
+      "nodes": []
     }
   },
   "takeaways": [

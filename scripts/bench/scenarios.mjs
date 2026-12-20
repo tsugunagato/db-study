@@ -118,6 +118,65 @@ export const SCENARIO_DEFINITIONS = [
       'さらに高速化する場合は、投入前に不要なセカンダリインデックスを外し、ロード完了後に一括構築する手法が有効。',
     ],
   },
+  {
+    id: 'brin-vs-btree-footprint',
+    title: 'インデックス容量: B-Tree vs BRIN / 時間順クラスタ主キー',
+    category: '20TB容量とインデックス',
+    chapterId: 'ch7-storage-footprint',
+    summary:
+      '時系列追記テーブルに対する全行 B-Tree インデックスは数十億行規模で数百 GB に達し共有バッファを圧迫する。PostgreSQL の BRIN（ブロックレンジ索引）や MySQL InnoDB の時間先行クラスタ主キーにより、索引フットプリントを数十分の1〜ゼロに削減する。',
+    beforeLabel: '標準 B-Tree インデックス (created_at)',
+    afterLabel:
+      'PG: BRIN (pages_per_range=32) / MySQL: 時間先行クラスタPK (created_at, id)',
+    beforeCausalSummary:
+      'B-Tree は全行のキーと TID（MySQL は主キー値）をリーフページに保持するため、20TB 級の追記ログではインデックス単体で数百 GB を消費しバッファキャッシュのヒット率を押し下げる。',
+    afterCausalSummary:
+      'PostgreSQL の BRIN は連続 32 ページごとの最小・最大値のみを保持するため索引サイズが約 1/50〜1/200 に縮小しつつ Bitmap Index Scan で対象ブロックだけを走査する。BRIN を持たない MySQL InnoDB では (created_at, id) をクラスタ主キーに据えることで、別個のセカンダリ索引（0 B）を不要にしつつ連続リーフ走査に集約できる。',
+    takeaways: [
+      'PostgreSQL の BRIN は物理格納順と列値の相関（correlation ≈ 1.0）が高い追記型テーブルで劇的な省容量を発揮し、インデックスを常時メモリに乗せられる。',
+      'BRIN は行単位ではなくページレンジ単位の粗い絞り込み（Bitmap Index Scan + Recheck）を行うため、更新・削除で物理順序が崩れるテーブルには不向きである。',
+      'MySQL InnoDB には BRIN が存在しないため、時系列ログでは (created_at, id) をクラスタ主キーにしてセカンダリ索引自体を排除する設計が定番となる（主キーの一意性や単一行 ID 参照とのトレードオフを伴う）。',
+    ],
+  },
+  {
+    id: 'partial-index-skew',
+    title: '偏りのある状態列: フル複合B-Tree vs 部分インデックス (Partial Index)',
+    category: '20TB容量とインデックス',
+    chapterId: 'ch7-storage-footprint',
+    summary:
+      '99% が archived、1% だけが処理待ち queued という極端な偏りを持つテーブルでは、全行を索引化するフル B-Tree の 99% が死蔵領域になる。PostgreSQL の WHERE 付き部分インデックスと MySQL の仮想生成列インデックスの物理フットプリント差を実測する。',
+    beforeLabel: 'フル複合 B-Tree インデックス (status, created_at)',
+    afterLabel:
+      "PG: 部分インデックス WHERE status = 'queued' / MySQL: 仮想生成列インデックス",
+    beforeCausalSummary:
+      '検索対象にならない 99% の archived 行まですべて B-Tree リーフに格納・保守するため、インデックス容量が肥大化しアーカイブ行への追記・更新時にも索引メンテナンス負荷が発生する。',
+    afterCausalSummary:
+      "PostgreSQL の部分インデックス（WHERE status = 'queued'）は該当 1% の行だけを B-Tree に格納するため索引容量が約 1/40〜1/90 に激減する。一方 MySQL 8.4 は WHERE 付き部分インデックスを持たず、IF(status='queued', created_at, NULL) の仮想生成列インデックスでも InnoDB B-Tree は NULL エントリを全行保持するため容量は大きく減らない。",
+    takeaways: [
+      'PostgreSQL の Partial Index は WHERE 条件を満たす行のみを物理格納するため、未処理キュー（1%）のような偏ったワークロードで索引サイズと書き込み時の索引更新コストを同時に削減できる。',
+      'MySQL 8.4 には WHERE 句付き部分インデックスがなく、仮想生成列で非対象行を NULL にしても InnoDB B-Tree は NULL キー＋主キーを全行分格納するため、ストレージ削減効果はキー列幅の縮小分にとどまる。',
+      '20TB 級の MySQL で同等のフットプリント削減を得るには、未処理行だけを別テーブル（ホットキュー表）に分離するかパーティション分割を併用する必要がある。',
+    ],
+  },
+  {
+    id: 'delete-vs-partition-drop',
+    title: '古いデータのパージ: 大量行 DELETE vs パーティション切り離し・DROP',
+    category: '20TB無停止運用',
+    chapterId: 'ch8-giant-table-ops',
+    summary:
+      '月次データの履歴パージを DELETE で実行すると、全行走査・WAL/Undo 大量生成・Dead Tuple 蓄積（PG）やパージスレッド遅延（MySQL）を招く。月次レンジパーティションの DETACH / DROP PARTITION によるメタデータ・ファイル単位の即時回収と比較する。',
+    beforeLabel: '範囲指定 DELETE（行単位の削除・Dead Tuple 発生）',
+    afterLabel: 'PG: DETACH + DROP PARTITION / MySQL: DROP PARTITION',
+    beforeCausalSummary:
+      '対象月の全行を走査して1行ずつ削除マーク（PG は xmax 更新と全ページ Dirty 化、MySQL は Undo ログ記録と削除マーク）を行うため、行数に比例して実行時間・WAL/Redo・Dead Tuple が増大し VACUUM 完了まで領域も返却されない。',
+    afterCausalSummary:
+      '月次パーティション単位で切り離し・削除（PG は DETACH PARTITION + DROP TABLE、MySQL は DROP PARTITION）を行うことで、行走査・Undo・Dead Tuple を一切発生させずファイルシステムの unlink とカタログ更新だけで瞬時に容量を OS へ返却できる。',
+    takeaways: [
+      '大量 DELETE はストレージを即座に空けないばかりか、大量の Dirty ページ書き出しと WAL/Undo 急増で本番クエリの I/O スループットを圧迫する。',
+      'PostgreSQL 14+ では ALTER TABLE ... DETACH PARTITION ... CONCURRENTLY を使うことで、親テーブルへの ACCESS EXCLUSIVE ロックを避けつつ無停止で旧パーティションを切り離せる。',
+      'MySQL InnoDB の DROP PARTITION はパーティション専用 .ibd ファイルを直接削除するため高速だが、メタデータロック（MDL）待機を防ぐためロックタイムアウト設定と低負荷時間帯の実行を組み合わせる。',
+    ],
+  },
 ];
 
 export function round1(value) {
@@ -177,6 +236,12 @@ function buildPgBadges(raw, estimatedRows, actualRows) {
 
   if (nodeType === 'Seq Scan') {
     badges.push('Seq Scan');
+  }
+  if (nodeType === 'Bitmap Index Scan') {
+    badges.push('Bitmap Index');
+  }
+  if (nodeType === 'ModifyTable' && (raw['Shared Dirtied Blocks'] ?? 0) > 0) {
+    badges.push(`Dirtied: ${raw['Shared Dirtied Blocks'].toLocaleString()} pages`);
   }
   if (raw['Sort Space Type'] === 'Disk') {
     badges.push('Disk Sort');
@@ -292,6 +357,7 @@ export function parsePgExplain(input) {
 
   const totalSharedHit = rootNode.buffersHit ?? 0;
   const totalSharedRead = rootNode.buffersRead ?? 0;
+  const totalSharedDirtied = candidate.Plan['Shared Dirtied Blocks'] ?? 0;
   const totalBuffers = totalSharedHit + totalSharedRead;
   const pagesOrRowsSummary =
     totalBuffers > 0
@@ -305,6 +371,7 @@ export function parsePgExplain(input) {
     pagesOrRowsSummary,
     totalSharedHit,
     totalSharedRead,
+    totalSharedDirtied,
   };
   if (planningTimeMs !== undefined) {
     result.planningTimeMs = planningTimeMs;
@@ -606,6 +673,86 @@ export function validateScenarioInvariants(scenario) {
       if (!(pgAfter.executionTimeMs < pgBefore.executionTimeMs)) {
         errors.push(
           `${scenario.id}: expected batch time (${pgAfter.executionTimeMs}ms) < single-row time (${pgBefore.executionTimeMs}ms)`,
+        );
+      }
+      break;
+    }
+
+    case 'brin-vs-btree-footprint': {
+      const beforeIdx = Number(pgBefore.metrics?.indexBytes ?? 0);
+      const afterIdx = Number(pgAfter.metrics?.indexBytes ?? 0);
+      if (!(afterIdx > 0 && afterIdx < beforeIdx / 10)) {
+        errors.push(
+          `${scenario.id}: expected PG BRIN indexBytes (${afterIdx}) < B-Tree indexBytes (${beforeIdx}) / 10`,
+        );
+      }
+      const afterFlat = flattenNodes(pgAfter.nodes);
+      const hasBitmap = afterFlat.some(
+        (n) => n.operation === 'Bitmap Index Scan',
+      );
+      if (!hasBitmap) {
+        errors.push(
+          `${scenario.id}: expected PG BRIN after plan to include Bitmap Index Scan`,
+        );
+      }
+      if (scenario.after.mysql.provenance === 'docker-measured') {
+        const mBeforeIdx = Number(scenario.before.mysql.metrics?.indexBytes ?? 0);
+        const mAfterIdx = Number(scenario.after.mysql.metrics?.indexBytes ?? -1);
+        if (!(mBeforeIdx > 0 && mAfterIdx === 0)) {
+          errors.push(
+            `${scenario.id}: expected MySQL secondary indexBytes before (${mBeforeIdx}) > 0 and after (${mAfterIdx}) === 0`,
+          );
+        }
+      }
+      break;
+    }
+
+    case 'partial-index-skew': {
+      const beforeIdx = Number(pgBefore.metrics?.indexBytes ?? 0);
+      const afterIdx = Number(pgAfter.metrics?.indexBytes ?? 0);
+      if (!(afterIdx > 0 && afterIdx < beforeIdx / 10)) {
+        errors.push(
+          `${scenario.id}: expected PG partial indexBytes (${afterIdx}) < full B-Tree indexBytes (${beforeIdx}) / 10`,
+        );
+      }
+      const bRows = pgBefore.nodes[0]?.actualRows ?? 0;
+      const aRows = pgAfter.nodes[0]?.actualRows ?? 0;
+      if (bRows !== 50 || aRows !== 50) {
+        errors.push(
+          `${scenario.id}: expected 50 rows from both before (${bRows}) and after (${aRows})`,
+        );
+      }
+      break;
+    }
+
+    case 'delete-vs-partition-drop': {
+      if (!(pgAfter.executionTimeMs < pgBefore.executionTimeMs)) {
+        errors.push(
+          `${scenario.id}: expected PG partition detach/drop (${pgAfter.executionTimeMs}ms) < DELETE (${pgBefore.executionTimeMs}ms)`,
+        );
+      }
+      const bDead = Number(pgBefore.metrics?.deadTuplesCreated ?? 0);
+      const aDead = Number(pgAfter.metrics?.deadTuplesCreated ?? -1);
+      if (!(bDead > 0 && aDead === 0)) {
+        errors.push(
+          `${scenario.id}: expected PG deadTuplesCreated before (${bDead}) > 0 and after (${aDead}) === 0`,
+        );
+      }
+      const bDirtied = Number(pgBefore.metrics?.buffersDirtied ?? 0);
+      if (!(bDirtied > 0)) {
+        errors.push(
+          `${scenario.id}: expected PG DELETE buffersDirtied (${bDirtied}) > 0`,
+        );
+      }
+      if (
+        scenario.after.mysql.provenance === 'docker-measured' &&
+        !(
+          scenario.after.mysql.executionTimeMs <
+          scenario.before.mysql.executionTimeMs
+        )
+      ) {
+        errors.push(
+          `${scenario.id}: expected MySQL DROP PARTITION (${scenario.after.mysql.executionTimeMs}ms) < DELETE (${scenario.before.mysql.executionTimeMs}ms)`,
         );
       }
       break;
