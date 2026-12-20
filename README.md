@@ -4,11 +4,11 @@ MySQL 8.4 (InnoDB) と PostgreSQL 17 の内部構造および大量データ処�
 
 ## 構成
 
-- **学ぶ (`#/chapters`)**: クラスタ化インデックス vs ヒープ + TID、Undo ログ型 MVCC vs タプル追記 + VACUUM を軸とした全 5 章と SVG 図解 6 種。
-- **比較 (`#/compare`)**: 6 シナリオの実行計画を因果サマリ + 構造化ツリー + 折りたたみ生ログで比較。
-- **実験 (`#/lab`)**: クリック時のみ `@electric-sql/pglite` (PostgreSQL WASM) を読み込み、ブラウザ内で 5 万行テーブルに対して `EXPLAIN (ANALYZE, BUFFERS)` を実行。
-- **調べる (`#/glossary`)**: 用語集 24 語、MySQL 8.4 / PostgreSQL 17 公式一次資料 13 件、調査コマンド早見表。
-- **クイズ (`#/quiz`)**: 実行計画と設計から原因を診断する 15 問 (`localStorage` に進捗保存)。
+- **学ぶ (`#/chapters`)**: 基礎・内部構造編 5 章 + 大規模・20 TB 実務編 4 章（全 9 章）と SVG 図解 10 種。
+- **比較 (`#/compare`)**: 9 シナリオの実行計画とインデックスサイズを因果サマリ + 構造化ツリー + 折りたたみ生ログで比較。
+- **試す (`#/lab`)**: クリック時のみ `@electric-sql/pglite` (PostgreSQL WASM) を読み込み、ブラウザ内で 5 万行テーブルに対して `EXPLAIN (ANALYZE, BUFFERS)` や BRIN・部分インデックスのサイズ比較を実行。
+- **調べる (`#/glossary`)**: 用語集 40 語、公式一次資料 19 件、調査コマンド早見表。
+- **クイズ (`#/quiz`)**: 実行計画とマルチ TB 運用設計から原因を診断する 27 問 (`localStorage` に進捗保存)。
 
 ## 開発とビルド
 

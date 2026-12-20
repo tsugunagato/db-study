@@ -95,6 +95,51 @@ FROM pg_stat_user_tables
 WHERE relname = 'events';`,
     matchScenario: 'mvcc-bloat',
   },
+  {
+    id: 'brin-vs-btree',
+    label: '5. BRIN vs B-Tree サイズ比較',
+    description:
+      '時系列順の created_at 列に B-Tree と BRIN (pages_per_range = 16) を作成し、物理サイズと圧縮倍率を実測します。',
+    sql: `CREATE INDEX IF NOT EXISTS idx_events_created_btree
+  ON events (created_at);
+CREATE INDEX IF NOT EXISTS idx_events_created_brin
+  ON events USING brin (created_at) WITH (pages_per_range = 16);
+ANALYZE events;
+SELECT
+  pg_size_pretty(pg_relation_size('idx_events_created_btree')) AS btree_size,
+  pg_relation_size('idx_events_created_btree') AS btree_bytes,
+  pg_size_pretty(pg_relation_size('idx_events_created_brin')) AS brin_size,
+  pg_relation_size('idx_events_created_brin') AS brin_bytes,
+  ROUND(
+    pg_relation_size('idx_events_created_btree')::numeric
+    / NULLIF(pg_relation_size('idx_events_created_brin'), 0),
+    1
+  ) || 'x' AS btree_to_brin_ratio;`,
+    matchScenario: 'brin-vs-btree',
+  },
+  {
+    id: 'partial-index-failed',
+    label: "6. 部分インデックス (WHERE status = 'failed')",
+    description:
+      '少数派の failed 行だけに部分インデックスを張り、インデックスサイズ削減と高速な Index Scan を同時に検証します。',
+    sql: `CREATE INDEX IF NOT EXISTS idx_events_failed_partial
+  ON events (created_at DESC)
+  WHERE status = 'failed';
+ANALYZE events;
+SELECT
+  pg_size_pretty(pg_relation_size('idx_events_failed_partial')) AS partial_size,
+  pg_relation_size('idx_events_failed_partial') AS partial_bytes,
+  pg_size_pretty(pg_relation_size('events_pkey')) AS full_pk_size,
+  pg_relation_size('events_pkey') AS full_pk_bytes;
+EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
+SELECT id, tenant_id, status, created_at
+FROM events
+WHERE status = 'failed'
+  AND created_at >= NOW() - INTERVAL '2 hours'
+ORDER BY created_at DESC
+LIMIT 25;`,
+    matchScenario: 'partial-index',
+  },
 ];
 
 const SEED_SQL = `
@@ -133,6 +178,13 @@ function isSingleExplainableQuery(sql: string): boolean {
   const withoutStrings = trimmed.replace(/'(?:''|[^'])*'/g, '');
   if (withoutStrings.includes(';')) return false;
   return /^(?:SELECT|WITH)\b/i.test(trimmed);
+}
+
+function isExplainResult(result: PGliteQueryResult): boolean {
+  return (
+    result.fields.length === 1 &&
+    result.fields[0]?.name.toUpperCase() === 'QUERY PLAN'
+  );
 }
 
 function formatCellValue(value: unknown): string {
@@ -272,30 +324,76 @@ export function LabPage({ scenarioId }: LabPageProps) {
         const results = await db.exec(trimmed);
         const elapsedMs = Math.round((performance.now() - t0) * 100) / 100;
 
-        const lastWithRows = [...results]
+        const lastExplain = [...results].reverse().find(isExplainResult);
+        const lastData = [...results]
           .reverse()
-          .find((r) => r.fields.length > 0);
+          .find((r) => r.fields.length > 0 && !isExplainResult(r));
 
-        const columns = lastWithRows
-          ? lastWithRows.fields.map((f) => f.name)
-          : [];
-        const sampleRows = lastWithRows ? lastWithRows.rows.slice(0, 20) : [];
-        const rowCount = lastWithRows ? lastWithRows.rows.length : 0;
+        const columns = lastData ? lastData.fields.map((f) => f.name) : [];
+        const sampleRows = lastData ? lastData.rows.slice(0, 20) : [];
+        const rowCount = lastData ? lastData.rows.length : 0;
 
-        const result: LabExecutionResult = {
-          sql: trimmed,
-          executionTimeMs: elapsedMs,
-          rowCount,
-          columns,
-          sampleRows,
-          nodes: [],
-          primaryBottleneck: 'DDL / DML 直接実行',
-          pagesOrRowsSummary: `${results.length} ステートメント実行 / ${rowCount.toLocaleString()} 行返却`,
-          rawExplain:
-            'DDL・DML または複数ステートメントのため EXPLAIN ラップせず直接実行しました。SELECT 単文を実行すると EXPLAIN (ANALYZE, BUFFERS) ツリーが表示されます。',
-        };
+        let parsedExplain: ReturnType<typeof parsePgExplain> | null = null;
+        let rawExplainJson = '';
 
-        setLabState({ status: 'ready', lastResult: result });
+        if (lastExplain) {
+          const rawPlan = lastExplain.rows[0]?.['QUERY PLAN'];
+          try {
+            parsedExplain = parsePgExplain(rawPlan);
+            rawExplainJson =
+              typeof rawPlan === 'string'
+                ? rawPlan
+                : JSON.stringify(rawPlan, null, 2);
+          } catch {
+            parsedExplain = null;
+          }
+        }
+
+        if (parsedExplain) {
+          const result: LabExecutionResult = {
+            sql: trimmed,
+            executionTimeMs: parsedExplain.executionTimeMs,
+            planningTimeMs: parsedExplain.planningTimeMs,
+            rowCount,
+            columns,
+            sampleRows,
+            nodes: parsedExplain.nodes,
+            primaryBottleneck: parsedExplain.primaryBottleneck,
+            pagesOrRowsSummary: parsedExplain.pagesOrRowsSummary,
+            rawExplain: rawExplainJson,
+          };
+          setLabState({ status: 'ready', lastResult: result });
+        } else if (lastExplain) {
+          const plainPlan = lastExplain.rows
+            .map((r) => String(r['QUERY PLAN'] ?? ''))
+            .join('\n');
+          const result: LabExecutionResult = {
+            sql: trimmed,
+            executionTimeMs: elapsedMs,
+            rowCount,
+            columns,
+            sampleRows,
+            nodes: [],
+            primaryBottleneck: 'EXPLAIN テキスト出力',
+            pagesOrRowsSummary: `${results.length} ステートメント実行`,
+            rawExplain: plainPlan,
+          };
+          setLabState({ status: 'ready', lastResult: result });
+        } else {
+          const result: LabExecutionResult = {
+            sql: trimmed,
+            executionTimeMs: elapsedMs,
+            rowCount,
+            columns,
+            sampleRows,
+            nodes: [],
+            primaryBottleneck: 'DDL / DML 直接実行',
+            pagesOrRowsSummary: `${results.length} ステートメント実行 / ${rowCount.toLocaleString()} 行返却`,
+            rawExplain:
+              'DDL・DML を含む複数ステートメントを直接実行しました。下の結果プレビューを確認してください。SELECT 単文または EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) を実行すると計画ツリーが表示されます。',
+          };
+          setLabState({ status: 'ready', lastResult: result });
+        }
       }
     } catch (err: unknown) {
       setLabState({
@@ -448,13 +546,13 @@ export function LabPage({ scenarioId }: LabPageProps) {
                 SQL エディタ
               </label>
               <p className="mt-0.5 text-[11px] text-text-muted">
-                SELECT / WITH 単文は自動で EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) を付与します。
+                SELECT / WITH 単文は自動で EXPLAIN JSON を付与します。DDL と SELECT / EXPLAIN JSON の連続実行にも対応しています。
               </p>
               <textarea
                 id="lab-sql-editor"
                 value={sql}
                 onChange={(e) => setSql(e.target.value)}
-                rows={7}
+                rows={9}
                 spellCheck={false}
                 className="mt-2 w-full rounded-lg border border-border bg-surface-2 p-3 font-mono text-xs leading-relaxed text-text focus:border-primary focus:outline-none"
               />
