@@ -36,18 +36,18 @@ const NAV_ITEMS: NavItem[] = [
     isActive: (r) => r.page === 'compare',
   },
   {
-    id: 'lab',
-    label: '試す',
-    href: '#/lab',
-    icon: Terminal,
-    isActive: (r) => r.page === 'lab',
-  },
-  {
     id: 'search',
     label: '調べる',
     href: '#/glossary',
     icon: Search,
     isActive: (r) => r.page === 'glossary' || r.page === 'sources',
+  },
+  {
+    id: 'lab',
+    label: '試す',
+    href: '#/lab',
+    icon: Terminal,
+    isActive: (r) => r.page === 'lab',
   },
   {
     id: 'quiz',
