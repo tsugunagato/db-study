@@ -169,7 +169,7 @@ function renderBlock(block: ContentBlock, index: number) {
                 {block.rows.map((row) => (
                   <tr key={row.aspect} className="align-top">
                     <th className="whitespace-nowrap px-3.5 py-2.5 font-medium text-text">
-                      {row.aspect}
+                      <RichText text={row.aspect} />
                     </th>
                     <td className="px-3.5 py-2.5 leading-relaxed text-text">
                       <RichText text={row.postgres} />

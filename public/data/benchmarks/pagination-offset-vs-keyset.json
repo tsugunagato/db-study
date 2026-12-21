@@ -1,6 +1,6 @@
 {
   "id": "pagination-offset-vs-keyset",
-  "title": "ページネーション: OFFSET vs キーセット (Cursor)",
+  "title": "ページネーション: OFFSET vs Keyset (Cursor)",
   "category": "インデックスと実行計画",
   "chapterId": "ch2-indexes",
   "datasetSummary": "orders 200,000 行（偏りあり: 上位5テナントに80%集中）、ページ深度 OFFSET 160,000 / LIMIT 20",
@@ -113,7 +113,7 @@
     }
   },
   "after": {
-    "label": "キーセット (Seek) ページネーション",
+    "label": "Keyset (Seek) ページネーション",
     "sql": "SELECT id, tenant_id, status, amount, created_at\nFROM orders\nWHERE created_at <= TIMESTAMP '2025-03-14 16:29:17'\n  AND (created_at < TIMESTAMP '2025-03-14 16:29:17' OR id < 40001)\nORDER BY created_at DESC, id DESC\nLIMIT 20;",
     "causalSummary": "直前ページ末尾の (created_at, id) を展開した範囲条件 (created_at <= ? AND (created_at < ? OR id < ?)) で指定することで、PostgreSQL・MySQL の両方で B-Tree の該当リーフへ直接レンジシークし必要な 20 行だけを読み取る。",
     "postgres": {

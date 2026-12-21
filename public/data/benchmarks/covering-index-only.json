@@ -7,7 +7,7 @@
   "before": {
     "label": "非カバリングインデックス (tenant_id, status)",
     "sql": "-- Index: CREATE INDEX idx_orders_tenant_status ON orders (tenant_id, status);\nSELECT status, COUNT(*) AS order_count, SUM(amount) AS total_amount\nFROM orders\nWHERE tenant_id = 1\n  AND status = 'paid'\nGROUP BY status;",
-    "causalSummary": "amount 列がインデックスに含まれないため、一致行ごとにテーブル本体（ヒープページ）へアクセスして値を取得する必要がある。",
+    "causalSummary": "amount 列がインデックスに含まれないため、一致行ごとにテーブル本体（ヒープページ／クラスタ化インデックス）へアクセスして値を取得する必要がある。",
     "postgres": {
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
@@ -116,9 +116,9 @@
     }
   },
   "after": {
-    "label": "カバリングインデックス (tenant_id, status) INCLUDE (amount)",
+    "label": "カバリングインデックス（PG: INCLUDE (amount) / MySQL: (tenant_id, status, amount)）",
     "sql": "-- PG: CREATE INDEX idx_orders_covering ON orders (tenant_id, status) INCLUDE (amount);\n-- MySQL: CREATE INDEX idx_orders_covering ON orders (tenant_id, status, amount);\nSELECT status, COUNT(*) AS order_count, SUM(amount) AS total_amount\nFROM orders\nWHERE tenant_id = 1\n  AND status = 'paid'\nGROUP BY status;",
-    "causalSummary": "amount をリーフに格納し Visibility Map を整備することで、ヒープへ一切戻らず Index-Only Scan で集計を完結できる。",
+    "causalSummary": "amount 列をセカンダリインデックスのリーフに含めることで、PostgreSQL では Visibility Map を活用した Index-Only Scan（ヒープ参照ゼロ）、MySQL InnoDB ではクラスタ化インデックスへのダブルルックアップなしの Covering Index Scan で集計を完結できる。",
     "postgres": {
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
@@ -211,7 +211,7 @@
   },
   "takeaways": [
     "PostgreSQL では INCLUDE 句で非キー列をリーフページに付加し、VACUUM による Visibility Map 更新と組み合わせて Heap Fetches = 0 を実現する。",
-    "MySQL InnoDB のセカンダリインデックスは末尾に主キーを自動保持するが、集計対象列を追加することでクラスタ索引へのブックマークルックアップを省ける。",
+    "MySQL InnoDB のセカンダリインデックスは末尾に主キーを自動保持するが、集計対象列を追加することでクラスタ化インデックスへのダブルルックアップを省ける。",
     "ワイドなペイロード列を持つテーブルほど、ヒープページ参照の回避によるバッファ削減効果が大きい。"
   ]
 }

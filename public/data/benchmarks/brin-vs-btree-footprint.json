@@ -1,13 +1,13 @@
 {
   "id": "brin-vs-btree-footprint",
-  "title": "インデックス容量: B-Tree vs BRIN / 時間順クラスタ主キー",
+  "title": "インデックス容量: B-Tree vs BRIN / 時間順クラスタ化インデックス",
   "category": "20TB容量とインデックス",
   "chapterId": "ch7-storage-footprint",
   "datasetSummary": "archive_logs 200,000 行（created_at 単調増加の追記ログ、7日間レンジ集計 / PG: B-Tree 4.3 MB → BRIN 24 KB / MySQL: 二次B-Tree 3.52 MB → クラスタPK 二次索引 0 B）",
   "before": {
     "label": "標準 B-Tree インデックス (created_at)",
     "sql": "-- Index: CREATE INDEX idx_archive_logs_created_btree ON archive_logs (created_at);\nSELECT COUNT(*) AS log_count, SUM(amount) AS total_amount\nFROM archive_logs\nWHERE created_at >= TIMESTAMP '2025-07-01 00:00:00'\n  AND created_at < TIMESTAMP '2025-07-08 00:00:00';",
-    "causalSummary": "B-Tree は全行のキーと TID（MySQL は主キー値）をリーフページに保持するため、20TB 級の追記ログではインデックス単体で数百 GB を消費しバッファキャッシュのヒット率を押し下げる。",
+    "causalSummary": "B-Tree は全行のキーと CTID（MySQL は主キー値）をリーフページに保持するため、20TB 級の追記ログではインデックス単体で数百 GB を消費しバッファキャッシュのヒット率を押し下げる。",
     "postgres": {
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
@@ -107,9 +107,9 @@
     }
   },
   "after": {
-    "label": "PG: BRIN (pages_per_range=32) / MySQL: 時間先行クラスタPK (created_at, id)",
+    "label": "PG: BRIN (pages_per_range=32) / MySQL: 時間先行クラスタ化インデックス (created_at, id)",
     "sql": "-- PG: CREATE INDEX idx_archive_logs_created_brin ON archive_logs USING brin (created_at) WITH (pages_per_range = 32);\n-- MySQL: ALTER TABLE archive_logs DROP PRIMARY KEY, ADD PRIMARY KEY (created_at, id); -- secondary indexBytes = 0\nSELECT COUNT(*) AS log_count, SUM(amount) AS total_amount\nFROM archive_logs\nWHERE created_at >= TIMESTAMP '2025-07-01 00:00:00'\n  AND created_at < TIMESTAMP '2025-07-08 00:00:00';",
-    "causalSummary": "PostgreSQL の BRIN は連続 32 ページごとの最小・最大値のみを保持するため索引サイズが約 1/50〜1/200 に縮小しつつ Bitmap Index Scan で対象ブロックだけを走査する。BRIN を持たない MySQL InnoDB では (created_at, id) をクラスタ主キーに据えることで、別個のセカンダリ索引（0 B）を不要にしつつ連続リーフ走査に集約できる。",
+    "causalSummary": "PostgreSQL の BRIN は連続 32 ページごとの最小・最大値のみを保持するため索引サイズが約 1/50〜1/200 に縮小しつつ Bitmap Index Scan で対象ブロックだけを走査する。BRIN を持たない MySQL InnoDB では (created_at, id) をクラスタ化インデックスに据えることで、別個のセカンダリインデックス（0 B）を不要にしつつ連続リーフ走査に集約できる。",
     "postgres": {
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
@@ -242,6 +242,6 @@
   "takeaways": [
     "PostgreSQL の BRIN は物理格納順と列値の相関（correlation ≈ 1.0）が高い追記型テーブルで劇的な省容量を発揮し、インデックスを常時メモリに乗せられる。",
     "BRIN は行単位ではなくページレンジ単位の粗い絞り込み（Bitmap Index Scan + Recheck）を行うため、更新・削除で物理順序が崩れるテーブルには不向きである。",
-    "MySQL InnoDB には BRIN が存在しないため、時系列ログでは (created_at, id) をクラスタ主キーにしてセカンダリ索引自体を排除する設計が定番となる（主キーの一意性や単一行 ID 参照とのトレードオフを伴う）。"
+    "MySQL InnoDB には BRIN が存在しないため、時系列ログでは (created_at, id) をクラスタ化インデックスにしてセカンダリインデックス自体を排除する設計が定番となる（主キーの一意性や単一行 ID 参照とのトレードオフを伴う）。"
   ]
 }

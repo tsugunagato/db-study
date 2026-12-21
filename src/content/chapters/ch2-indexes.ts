@@ -132,12 +132,24 @@ FROM articles
 ORDER BY created_at DESC, id DESC
 LIMIT 20 OFFSET 100000;
 
--- 速い: 前ページの末尾 (last_created_at, last_id) からB-Treeで直接シーク
+-- 速い (PostgreSQL): 行値式（タプル比較）で (created_at DESC, id DESC) を直接シーク
 SELECT id, created_at, title
 FROM articles
 WHERE (created_at, id) < ('2025-04-10 12:00:00', 84210)
 ORDER BY created_at DESC, id DESC
+LIMIT 20;
+
+-- 速い (MySQL 8.4): DESC複合インデックスでレンジシークさせる展開形
+SELECT id, created_at, title
+FROM articles
+WHERE created_at <= '2025-04-10 12:00:00'
+  AND (created_at < '2025-04-10 12:00:00' OR id < 84210)
+ORDER BY created_at DESC, id DESC
 LIMIT 20;`,
+        },
+        {
+          type: 'paragraph',
+          text: 'なお、MySQL 8.4では降順（`DESC`）の複合インデックスに対して行値式（`(created_at, id) < (...)`）を使うとレンジシークにならず、インデックス全件スキャン＋フィルタへフォールバックします。そのためMySQLでは `created_at <= ... AND (created_at < ... OR id < ...)` のように展開して書く必要があります。',
         },
         {
           type: 'scenarioLink',

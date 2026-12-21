@@ -6,7 +6,7 @@ export const ch9CloudManagedScale: Chapter = {
   title: 'クラウドマネージドDBの内部構造とスケール限界',
   subtitle: 'ディスク直結型 vs 分散ログストレージ型・クラウドI/Oの急所・シャーディング境界',
   readingMinutes: 17,
-  tags: ['RDS', 'Aurora', 'Cloud SQL', 'AlloyDB', 'IOPS', 'Read Replica', 'シャーディング'],
+  tags: ['RDS', 'Aurora', 'Cloud SQL', 'AlloyDB', 'IOPS', 'リードレプリカ', 'シャーディング'],
   sections: [
     {
       id: 'attached-block-vs-log-structured-cloud',
@@ -18,11 +18,15 @@ export const ch9CloudManagedScale: Chapter = {
         },
         {
           type: 'paragraph',
-          text: 'Amazon RDS（EBS 直結）や Google Cloud SQL は、コンピュートノードにネットワークブロックストレージ（EBS / Persistent Disk / Hyperdisk）を接続し、その上で標準のオープンソースエンジンを動かします。そのためクラッシュ時のページ破損（Torn Page: `16KB` や `8KB` の書き込み途中に `4KB` 境界で断絶する現象）を防ぐために、InnoDB は全ダーティページを `Doublewrite Buffer` とデータファイルへ2回書き込み、PostgreSQL はチェックポイント後の初回更新ページ全体を WAL に丸ごと記録する `full_page_writes = on` を必要とします。Multi-AZ 構成ではこれらのブロック変更をさらに別 AZ のスタンバイボリュームへ同期複製するため、バッチ更新時に大きな書き込み増幅が発生します。',
+          text: 'Amazon RDS（EBS 直結）や Google Cloud SQL は、コンピュートノードにネットワークブロックストレージ（EBS / Persistent Disk / Hyperdisk）を接続し、標準のオープンソースエンジンを動かします。クラッシュ時のページ破損（Torn Page: 16KB や 8KB の書き込み途中に 4KB 境界で断絶する現象）を防ぐため、InnoDB は全ダーティページを Doublewrite Buffer とデータファイルへ2回書き込みます。',
         },
         {
           type: 'paragraph',
-          text: 'これに対し、Amazon Aurora や Google Cloud AlloyDB は「ログこそがデータベースである（The Log is the Database）」という設計を採ります。コンピュートノードは `16KB` / `8KB` のダーティデータページをストレージへ一切フラッシュせず、コンパクトな Redo / WAL の変更差分ログレコードだけを 3 AZ にまたがる分散ストレージ層（Aurora では 6コピー中 4ノードの書き込みクォーラム `4/6`）へ転送します。データページの組み立てはストレージノード側がバックグラウンドで非同期に行います。',
+          text: 'PostgreSQL も同様に、チェックポイント後の初回更新ページ全体を WAL に丸ごと記録する `full_page_writes = on` を必要とします。Multi-AZ 構成ではこれらのブロック変更をさらに別 AZ のスタンバイボリュームへ同期複製するため、バッチ更新時に大きな書き込み増幅が発生します。',
+        },
+        {
+          type: 'paragraph',
+          text: 'これに対し、Amazon Aurora や Google Cloud AlloyDB は「ログこそがデータベースである（The Log is the Database）」という設計を採ります。コンピュートノードは 16KB / 8KB のダーティデータページをストレージへ一切フラッシュせず、コンパクトな Redo / WAL の変更差分ログレコードだけを 3 AZ にまたがる分散ストレージ層（Aurora では 6ノード中過半数以上の4応答で書込確定とする合意方式のクォーラム 4/6）へ転送します。データページの組み立てはストレージノード側がバックグラウンドで非同期に行います。',
         },
         {
           type: 'figure',
@@ -35,22 +39,22 @@ export const ch9CloudManagedScale: Chapter = {
           rows: [
             {
               aspect: 'プライマリの書込通信量',
-              postgres: 'RDS/Cloud SQL: `WAL` ＋ `full_page_writes` ＋ チェックポイント `8KB` フラッシュで増幅大',
-              mysql: 'RDS/Cloud SQL: `Redo` ＋ `Binlog` ＋ `Doublewrite (16KB×2)` で増幅大',
+              postgres: 'RDS/Cloud SQL: WAL ＋ `full_page_writes` ＋ チェックポイント 8KB フラッシュで増幅大',
+              mysql: 'RDS/Cloud SQL: Redo ＋ Binlog ＋ Doublewrite (16KB×2) で増幅大',
             },
             {
               aspect: 'Aurora / AlloyDB での書込',
-              postgres: '`WAL` 差分のみ転送。`full_page_writes` とチェックポイント I/O スパイクが完全に消滅',
-              mysql: '`Redo` 差分のみ転送。`Doublewrite Buffer` とチェックポイントフラッシュが完全に消滅',
+              postgres: 'WAL 差分のみ転送。`full_page_writes` とチェックポイント I/O スパイクが完全に消滅',
+              mysql: 'Redo 差分のみ転送。Doublewrite Buffer とチェックポイントフラッシュが完全に消滅',
             },
             {
-              aspect: 'Read Replica の仕組み',
-              postgres: '直結型は各レプリカが独自20TBディスクへWAL再生。分散型は同一ストレージを共有し遅延 `10〜30ms`',
+              aspect: 'リードレプリカの仕組み',
+              postgres: '直結型は各レプリカが独自20TBディスクへWAL再生。分散型は同一ストレージを共有し遅延 10〜30ms',
               mysql: '直結型は独自20TBディスクへBinlog再実行。分散型は同一ストレージ共有で増設も数分で完了',
             },
             {
               aspect: '20TB 本番データの検証複製',
-              postgres: '直結型はスナップショットからのボリューム復元が必要。分散型は Copy-on-Write クローンで数分・追加容量最小',
+              postgres: '直結型はスナップショットからのボリューム復元が必要。分散型は Copy-on-Write（変更されたブロックだけ新規複製する方式）クローンで数分・追加容量最小',
               mysql: '同様に分散型（Aurora Fast Clone）なら 20TB のバッチ検証環境をデータコピーなしで即座に作成可能',
             },
           ],
@@ -63,15 +67,23 @@ export const ch9CloudManagedScale: Chapter = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'クラウド環境で 20TB を扱う際、CPU 使用率は `20%` と余裕があるのにクエリが一斉に詰まる障害が頻発します。原因の大半は、クラウドストレージ特有の「MB/s スループット上限」または「キャッシュミス時のネットワーク読み取りレイテンシ」への到達です。',
+          text: 'クラウド環境で 20TB を扱う際、CPU 使用率は 20% と余裕があるのにクエリが一斉に詰まる障害が頻発します。原因の大半は、クラウドストレージ特有の「MB/s スループット上限」または「キャッシュミス時のネットワーク読み取りレイテンシ」への到達です。',
         },
         {
           type: 'paragraph',
-          text: 'たとえば AWS EBS の汎用 `gp3` ボリュームは最大 `16,000 IOPS`・最大スループット `1,000 MB/s` が上限です。`1,000 MB/s` のパイプでは、`2TB` のパーティションをフルスキャンしたりインデックスを再構築するだけで最短でも約 `35分`（`2,097,152 MB / 1,000 MB/s`）帯域を占有します。同じタイミングで Autovacuum やチェックポイント書き込みが重なると、IOPS に余裕があっても `MB/s` 上限に張り付いてディスクキュー待ちが数十ミリ秒へ跳ね上がります。またインスタンスサイズ自体にも「EBS 最適化帯域幅」の上限があるため、ストレージ側だけ `io2 Block Express` 等で IOPS を引き上げても小型インスタンスでは頭打ちになります。',
+          text: 'たとえば AWS EBS の汎用 gp3 ボリュームは最大 16,000 IOPS・最大スループット 1,000 MB/s が上限です。1,000 MB/s のパイプでは、2TB のパーティションをフルスキャンしたりインデックスを再構築するだけで最短でも約 35分（2,097,152 MB / 1,000 MB/s）帯域を占有します。',
         },
         {
           type: 'paragraph',
-          text: '一方、分散ストレージ型（Aurora 等）は書き込み帯域に強い反面、メモリ（Buffer Pool / `shared_buffers`）をミスした際の物理ページ読み取りがすべてストレージノードへのネットワーク通信（`0.4ms〜1.2ms`）になります。第6章で述べたワーキングセット設計を怠り、毎秒 `50,000回` のキャッシュミス読取（月間約 `1,300億 I/O`）を起こすと、レイテンシ悪化だけでなく従量 I/O 課金プラン（Aurora Standard）では I/O 料金だけで月額数千〜数万ドルに達します。I/O 課金がコンピュート＋ストレージ合計費用の約 `25%` を超えるワークロードでは、`Aurora I/O-Optimized` への切り替えが損益分岐点になります（AlloyDB や Cloud SQL Enterprise Plus では高速ローカル NVMe キャッシュ層がこのネットワーク読取を吸収します）。',
+          text: '同じタイミングで autovacuum やチェックポイント書き込みが重なると、IOPS に余裕があっても MB/s 上限に張り付いてディスクキュー待ちが数十ミリ秒へ跳ね上がります。またインスタンスサイズ自体にも「EBS 最適化帯域幅」の上限があるため、ストレージ側だけ io2 Block Express 等で IOPS を引き上げても小型インスタンスでは頭打ちになります。',
+        },
+        {
+          type: 'paragraph',
+          text: '一方、分散ストレージ型（Aurora 等）は書き込み帯域に強い反面、メモリ（Buffer Pool / `shared_buffers`）をミスした際の物理ページ読み取りがすべてストレージノードへのネットワーク通信（0.4ms〜1.2ms）になります。第6章のワーキングセット設計を怠り毎秒 50,000回のキャッシュミス（月間約 1,300億 I/O）を起こすと、従量 I/O 課金プラン（Aurora Standard）では I/O 料金だけで月額数千〜数万ドルに達します。',
+        },
+        {
+          type: 'paragraph',
+          text: 'I/O 課金がコンピュート＋ストレージ合計費用の約 25% を超えるワークロードでは、Aurora I/O-Optimized への切り替えが損益分岐点になります。なお AlloyDB や Cloud SQL Enterprise Plus では、高速ローカル NVMe キャッシュ層がこのネットワーク読取を吸収します。',
         },
         {
           type: 'paragraph',
@@ -97,22 +109,26 @@ SET PERSIST binlog_transaction_compression = ON;    -- 大量バッチ時のBinl
     },
     {
       id: 'read-replica-ceiling-and-sharding',
-      heading: '3. Read Replicaの壁とシャーディング判断基準',
+      heading: '3. リードレプリカの壁とシャーディング判断基準',
       blocks: [
         {
           type: 'paragraph',
-          text: 'トラフィック増加に対して「Read Replica（読み取り専用レプリカ）を10台並べればスケールする」と考えるのは危険です。ディスク直結型のレプリケーションでは、プライマリで行われた `INSERT` / `UPDATE` / `DELETE` の全変更ストリーム（WAL / Binlog）を、すべてのレプリカが 100% 自分のディスクへ再実行しなければなりません。プライマリが毎秒 `15,000 Write IOPS` を使っていれば、各レプリカも参照クエリを1本も処理しないうちから `15,000 Write IOPS` を同期適用だけで消費します。分散ストレージ型（Aurora / AlloyDB）でも、ロック管理とトランザクション順序確定を担う Writer ノードは単一（最大 128〜192 vCPU クラス）という物理上限があります。',
+          text: 'トラフィック増加に対して「リードレプリカ（読み取り専用レプリカ）を10台並べればスケールする」と考えるのは危険です。ディスク直結型のレプリケーションでは、プライマリで行われた `INSERT` / `UPDATE` / `DELETE` の全変更ストリーム（WAL / Binlog）を、すべてのレプリカが 100% 自分のディスクへ再実行しなければなりません。',
         },
         {
           type: 'paragraph',
-          text: 'だからといって安易に水平シャーディング（複数プライマリへのデータ分割）へ踏み切ってはいけません。シャーディングを導入した瞬間、クロスシャード `JOIN`、分散トランザクション（`2PC`）、全シャード同時のスキーマ変更、一貫性のあるバックアップ取得など、開発・運用の複雑度が桁違いに跳ね上がるからです。シャーディングは以下の4段階をすべて使い切ってなお単一 Writer の書き込み限界を突破する場合の最終手段とします。',
+          text: 'プライマリが毎秒 15,000 Write IOPS を使っていれば、各レプリカも参照クエリを1本も処理しないうちから 15,000 Write IOPS を同期適用だけで消費します。分散ストレージ型（Aurora / AlloyDB）でも、ロック管理とトランザクション順序確定を担う Writer ノードは単一（最大 128〜192 vCPU クラス）という物理上限があります。',
+        },
+        {
+          type: 'paragraph',
+          text: 'だからといって安易に水平シャーディング（複数プライマリへのデータ分割）へ踏み切ってはいけません。シャーディングを導入した瞬間、クロスシャード `JOIN`、2PC（二相コミット）による分散トランザクション、全シャード同時のスキーマ変更、一貫性のあるバックアップ取得など、開発・運用の複雑度が桁違いに跳ね上がるからです。シャーディングは以下の4段階をすべて使い切ってなお単一 Writer の書き込み限界を突破する場合の最終手段とします。',
         },
         {
           type: 'code',
           language: 'text',
           label: 'シャーディングに踏み切る前に必ず消化すべき4段階のスケールラダー',
-          code: `Step 1. 書き込み増幅の除去 : 未使用セカンダリ索引の削除 (索引1本削減 = INSERT時のランダム更新1回削減)、HOT更新最適化
-Step 2. 垂直スケールと接続制御 : 最大クラスへのスケールアップ + PgBouncer / ProxySQL による接続数絞り込み + 遅延許容参照のReplica分離
+          code: `Step 1. 書き込み増幅の除去 : 未使用セカンダリインデックスの削除 (インデックス1本削減 = INSERT時のランダム更新1回削減)、HOT更新最適化
+Step 2. 垂直スケールと接続制御 : 最大クラスへのスケールアップ + PgBouncer / ProxySQL による接続数絞り込み + 遅延許容参照のリードレプリカ分離
 Step 3. 月次パーティション＋Cold退避 : 第6章の Parquet 階層化で RDBMS 保有量を 20TB → Hot 2TB へ圧縮
 Step 4. 機能別の垂直DB分割 : 高頻度追記の events 系DBと、強整合が必要な tenants / billing_headers 系DBを別クラスタへ分離`,
         },
@@ -124,7 +140,7 @@ Step 4. 機能別の垂直DB分割 : 高頻度追記の events 系DBと、強整
           type: 'callout',
           tone: 'info',
           title: 'マルチテナント業務では tenant_id コロケーションが鉄則',
-          body: '`tenants`、`billing_headers`、`billing_items`、`events` がすべて `tenant_id` を持つ B2B システムでは、`Vitess`（MySQL）、`Citus`（PostgreSQL）、またはアプリ層のルーティングを用いて `tenant_id` でシャーディングします。同一テナントの親ヘッダと子明細を必ず同じシャードに同居（Co-location）させれば、日常の業務トランザクションも親子 `JOIN` も 99% が単一シャード内のローカル ACID トランザクションとして完結します。なお上位 1% の超巨大テナント（Whale Tenant）が特定シャードを飽和させる偏りを防ぐため、ハッシュ固定ではなく「巨大テナントだけを専用シャードへ隔離できるディレクトリ（ルーティング表）方式」を併用するのが実務の定石です。',
+          body: '`tenants`、`billing_headers`、`billing_items`、`events` がすべて `tenant_id` を持つ B2B システムでは、Vitess（MySQL）、Citus（PostgreSQL）、またはアプリ層のルーティングで `tenant_id` シャーディングを行います。同一テナントの親子を同じシャードへ同居（Co-location）させれば、業務トランザクションも親子 `JOIN` も 99% が単一シャード内で完結します。上位 1% の超巨大テナント（Whale Tenant）による偏りを防ぐため、専用シャードへ隔離できるディレクトリ（ルーティング表）方式の併用が定石です。',
         },
       ],
     },

@@ -14,15 +14,15 @@ export const ch620tbArchitecture: Chapter = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'データ総量が 100GB のシステムと 20TB（`20,480GB`）のシステムでは、設計の前提が物理的に異なります。100GB であれば 128GB RAM のインスタンス 1 台で全テーブルと全インデックスがメモリに収まりますが、20TB に対して 512GB RAM の大型インスタンスを割り当てても、メモリ比率はわずか `2.5%`（`512 / 20,480`）に過ぎません。',
+          text: '第1〜5章では単一ノードのメモリやインデックスを中心に RDBMS の基本挙動を追ってきましたが、データ総量が 20TB（20,480GB）に達すると設計の前提が物理的に変わります。100GB であれば 128GB RAM のインスタンス 1 台で全テーブルと全インデックスがメモリに収まりますが、20TB に 512GB RAM の大型インスタンスを割り当てても、メモリ比率はわずか 2.5%（512 / 20,480）に過ぎません。',
         },
         {
           type: 'paragraph',
-          text: 'さらに OS やコネクション領域を除いた実効ページキャッシュで見ると、MySQL 8.4 で `innodb_buffer_pool_size = 360G` に設定した場合は全体の `1.76%`、PostgreSQL 17 で `shared_buffers = 128GB` と OS ページキャッシュ約 `320GB` を合算しても全体の約 `2.18%` です。残りの `97.5%` 以上のページは常にストレージ上にしか存在しません。',
+          text: 'さらに OS やコネクション領域を除いた実効ページキャッシュで見ると、MySQL 8.4 で `innodb_buffer_pool_size = 360G` に設定した場合は全体の 1.76%、PostgreSQL 17 で `shared_buffers = 128GB` と OS ページキャッシュ約 320GB を合算しても全体の約 2.19% です。残りの 97.5% 以上のページは常にストレージ上にしか存在しません。',
         },
         {
           type: 'paragraph',
-          text: 'ここで問題になるのが「ワーキングセットの崖（Random I/O Cliff）」です。メモリ上のページ参照は約 `100ns` で完了しますが、クラウドのネットワークブロックストレージや分散ストレージへのランダム読み取りは `0.2ms〜1.5ms` と、2,000倍から 15,000倍の時間を要します。日常のクエリが頻繁に触るページ群（アクティブワーキングセット）がキャッシュ容量を超えた瞬間、ヒット率がわずかに下がっただけで物理 IOPS が跳ね上がります。',
+          text: 'ここで問題になるのが「ワーキングセットの崖（Random I/O Cliff）」です。メモリ上のページ参照は約 100ns で完了しますが、クラウドのネットワークブロックストレージや分散ストレージへのランダム読み取りは 0.2ms〜1.5ms と、2,000倍から 15,000倍の時間を要します。日常のクエリが頻繁に触るページ群（アクティブワーキングセット）がキャッシュ容量を超えた瞬間、ヒット率がわずかに下がっただけで物理 IOPS（1秒あたりのディスクI/O回数）が跳ね上がります。',
         },
         {
           type: 'code',
@@ -35,7 +35,7 @@ export const ch620tbArchitecture: Chapter = {
         },
         {
           type: 'paragraph',
-          text: 'したがって 20TB のデータベースを安定稼働させる絶対条件は、「保存総量（Total Stored TB）」ではなく「アクティブワーキングセット」を `innodb_buffer_pool_size` または `shared_buffers` ＋ OS キャッシュの枠内（512GB 機なら `300GB〜400GB` 以下）に閉じ込めることです。ワーキングセットは以下の合算で見積もります。',
+          text: 'したがって 20TB のデータベースを安定稼働させる絶対条件は、「保存総量（Total Stored TB）」ではなく「アクティブワーキングセット」を `innodb_buffer_pool_size` または `shared_buffers` ＋ OS キャッシュの枠内（512GB 機なら 300GB〜400GB 以下）に閉じ込めることです。ワーキングセットは以下の合算で見積もります。',
         },
         {
           type: 'code',
@@ -51,7 +51,7 @@ export const ch620tbArchitecture: Chapter = {
           type: 'callout',
           tone: 'warn',
           title: '非パーティションの巨大グローバル B-Tree がキャッシュを破壊する理由',
-          body: '5年分・100億行の `events` テーブルを分割せずに `idx_events_tenant (tenant_id)` を持つと、1テナントの過去1年分を数千行引くだけでも、3年前と昨日の行が別々の `8KB` / `16KB` ページに散在しているため数千回のランダムページ読取が発生します。1行 `160B` を読むために `16KB` ページ全体をロードすると有効ペイロード率は `1%` 未満となり、ホットな直近ページが次々とメモリから追い出されます。',
+          body: '5年分・100億行の `events` テーブルを分割せずに `idx_events_tenant (tenant_id)` を持つと、1テナントの過去1年分を数千行引くだけでも、3年前と昨日の行が別々の 8KB / 16KB ページに散在しているため数千回のランダムページ読取が発生します。1行 160B を読むために 16KB ページ全体をロードすると有効ペイロード率は 1% 未満となり、ホットな直近ページが次々とメモリから追い出されます。',
         },
       ],
     },
@@ -61,11 +61,11 @@ export const ch620tbArchitecture: Chapter = {
       blocks: [
         {
           type: 'paragraph',
-          text: '20TB の内訳を棚卸しすると、大半の業務システムでは `events`（監査・行動イベント）や `billing_items`（請求明細）の複数年にわたる履歴データが 85%〜90% を占めています。直近の課金確定、ステータス更新、即時照会といった ACID トランザクションが必要な「Hot データ」は、多くの場合直近 90 日〜13 ヶ月分（`1.2TB〜2.0TB`）に収まります。',
+          text: '20TB の内訳を棚卸しすると、大半の業務システムでは `events`（監査・行動イベント）や `billing_items`（請求明細）の複数年にわたる履歴データが 85%〜90% を占めています。直近の課金確定、ステータス更新、即時照会といった ACID トランザクションが必要な「Hot データ」は、多くの場合直近 90 日〜13 ヶ月分（1.2TB〜2.0TB）に収まります。',
         },
         {
           type: 'paragraph',
-          text: 'この境界でストレージとエンジンを分離するのが Hot / Cold 階層化です。直近 13 ヶ月分の `2.0TB` だけを RDBMS（PostgreSQL 17 / MySQL 8.4）の月次レンジパーティションとして保持し、14 ヶ月目以降の `18TB` はオブジェクトストレージ（Amazon S3 / Google Cloud Storage）上の列指向フォーマット Apache `Parquet` へ退避します。',
+          text: 'この境界でストレージとエンジンを分離するのが Hot / Cold 階層化です。直近 13 ヶ月分の 2.0TB だけを RDBMS（PostgreSQL 17 / MySQL 8.4）の月次レンジパーティションとして保持し、14 ヶ月目以降の 18TB はオブジェクトストレージ（Amazon S3 / Google Cloud Storage）上の列指向フォーマット Apache Parquet へ退避します。',
         },
         {
           type: 'figure',
@@ -74,7 +74,7 @@ export const ch620tbArchitecture: Chapter = {
         },
         {
           type: 'paragraph',
-          text: 'RDBMS 上で `18TB` を占めていた行指向テーブル＋複数のセカンダリ B-Tree インデックスは、B-Tree 索引を捨てて `Parquet`（`Zstandard` 圧縮＋辞書エンコーディング＋RLE）へ変換すると、通常 `2.5TB〜3.5TB`（約 `1/5〜1/7`）まで縮小します。経年分析や監査検索は `BigQuery`、`Amazon Athena`、`DuckDB`、`ClickHouse` などの列指向 OLAP エンジンから直接実行します。',
+          text: 'RDBMS 上で 18TB を占めていた行指向テーブル＋複数のセカンダリ B-Tree インデックスは、B-Tree インデックスを捨てて RLE（ランレングス圧縮）や辞書エンコーディング、Zstandard 圧縮を組み合わせた Parquet へ変換すると、通常 2.5TB〜3.5TB（約 1/5〜1/7）まで縮小します。経年分析や監査検索は BigQuery、Amazon Athena、DuckDB、ClickHouse などの列指向 OLAP エンジンから直接実行します。',
         },
         {
           type: 'compareTable',
@@ -101,7 +101,7 @@ export const ch620tbArchitecture: Chapter = {
           type: 'callout',
           tone: 'tip',
           title: '欠損・二重計上を防ぐアーカイブパイプラインの鉄則',
-          body: '月次退避バッチでは、`DELETE` ではなく対象月パーティションをまず `DETACH PARTITION CONCURRENTLY`（PostgreSQL）または `EXCHANGE PARTITION`（MySQL）で本体から切り離します。静止した切り離しテーブルから `Parquet` を出力し、「行数 `COUNT(*)` と金額合計 `SUM(amount)` が切り離し元と完全一致すること」を `monthly_batches` 管理テーブルに記録・検証した後にのみ `DROP TABLE` を実行します。',
+          body: '月次退避バッチでは、`DELETE` ではなく対象月パーティションをまず `DETACH PARTITION CONCURRENTLY`（PostgreSQL）または `EXCHANGE PARTITION`（MySQL）で本体から切り離します。静止した切り離しテーブルから Parquet を出力し、「行数 `COUNT(*)` と金額合計 `SUM(amount)` が切り離し元と完全一致すること」を `monthly_batches` 管理テーブルに記録・検証した後にのみ `DROP TABLE` を実行します。',
         },
       ],
     },
@@ -115,11 +115,15 @@ export const ch620tbArchitecture: Chapter = {
         },
         {
           type: 'paragraph',
-          text: '第一のアンチパターンは、`JOIN` を嫌って親 `billing_headers` の属性（請求先住所、契約プラン名、通貨コード、税率設定、承認ステータスなど計 `180B`）を子 `billing_items` の全行へ非正規化コピーする設計です。100億行で `180B` が重複すると、それだけで `1.8TB` のディスクとキャッシュを浪費します。さらに親の承認ステータスが `draft` から `confirmed` に変わるたびに 3億行の明細を `UPDATE` する羽目になります。子明細には検索とパーティションプルーニングに必要な最小キー（`tenant_id`、`billing_month`、`header_id`）だけを持たせます。',
+          text: '第一のアンチパターンは、`JOIN` を嫌って親 `billing_headers` の属性（請求先住所、契約プラン名、通貨コード、税率設定、承認ステータスなど計 180B）を子 `billing_items` の全行へ非正規化コピーする設計です。100億行で 180B が重複すると、それだけで 1.8TB のディスクとキャッシュを浪費します。',
         },
         {
           type: 'paragraph',
-          text: '第二のアンチパターンは、月次再計算バッチを 3億回の `INSERT ... ON CONFLICT DO UPDATE`（PostgreSQL）や `INSERT ... ON DUPLICATE KEY UPDATE`（MySQL）で上書きする設計です。既存 100億行の B-Tree に対する 3億回のランダム探索とページ更新が走り、大量の Dead Tuple や Undo ログ、WAL/Binlog を発生させて数時間を費やします。',
+          text: 'さらに親の承認ステータスが `draft` から `confirmed` に変わるたびに 3億行の明細を `UPDATE` する羽目になります。子明細には検索とパーティションプルーニングに必要な最小キー（`tenant_id`、`billing_month`、`header_id`）だけを持たせます。',
+        },
+        {
+          type: 'paragraph',
+          text: '第二のアンチパターンは、月次再計算バッチを 3億回の `INSERT ... ON CONFLICT DO UPDATE`（PostgreSQL）や `INSERT ... ON DUPLICATE KEY UPDATE`（MySQL）で上書きする設計です。既存 100億行の B-Tree に対する 3億回のランダム探索とページ更新が走り、大量のデッドタプルや Undo ログ、WAL/Binlog を発生させて数時間を費やします。',
         },
         {
           type: 'paragraph',
@@ -154,7 +158,7 @@ UPDATE monthly_batches
  WHERE billing_month = DATE '2026-04-01';
 COMMIT;
 
--- 4. 切り離し済みの旧版をバックグラウンドで即座にファイル削除 (Dead Tuple ゼロ)
+-- 4. 切り離し済みの旧版をバックグラウンドで即座にファイル削除 (デッドタプル ゼロ)
 DROP TABLE billing_items_202604_v1;`,
         },
         {

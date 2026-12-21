@@ -1,13 +1,13 @@
 {
   "id": "mvcc-update-bloat",
-  "title": "MVCC肥大化: 大量UPDATE直後 (Dead Tuples) vs VACUUM後",
+  "title": "MVCC肥大化: 大量UPDATE直後 (デッドタプル) vs VACUUM後",
   "category": "MVCCと肥大化",
   "chapterId": "ch3-mvcc",
   "datasetSummary": "bloat_demo 20,000 行に対し全件 UPDATE を4回連続実行（PG: 23.67 MB → 4.74 MB / MySQL: 5.52 MB → 5.52 MB）",
   "before": {
-    "label": "連続 UPDATE 直後（Dead Tuples 蓄積・肥大化状態）",
+    "label": "連続 UPDATE 直後（デッドタプル蓄積・肥大化状態）",
     "sql": "-- 4 rounds of full-table UPDATE without VACUUM / OPTIMIZE\nSELECT COUNT(*) AS row_count, SUM(counter) AS total_updates\nFROM bloat_demo\nWHERE counter > 0;",
-    "causalSummary": "複数回の全件 UPDATE により旧バージョンのタプルがヒープ上に蓄積し、実効行数に対して物理ページ数が数倍に膨れ上がる。",
+    "causalSummary": "PostgreSQL では複数回の全件 UPDATE によりデッドタプルがヒープ上に蓄積し、実効行数に対して物理ページ数が約5倍（23.67 MB）に膨れ上がる。一方 MySQL InnoDB は旧版を Undo ログへ退避してインプレース更新するため、テーブル本体（5.52 MB）は肥大化しない。",
     "postgres": {
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
@@ -120,7 +120,7 @@
   "after": {
     "label": "VACUUM FULL / OPTIMIZE 実行後（コンパクト化）",
     "sql": "-- PG: VACUUM FULL ANALYZE bloat_demo; / MySQL: OPTIMIZE TABLE bloat_demo;\nSELECT COUNT(*) AS row_count, SUM(counter) AS total_updates\nFROM bloat_demo\nWHERE counter > 0;",
-    "causalSummary": "テーブル再構築により Dead Tuples が回収され物理ページ数が最小化されるため、同一クエリの走査コストが大幅に減少する。",
+    "causalSummary": "PostgreSQL では VACUUM FULL によるテーブル再構築でデッドタプルが回収され物理ページ数が最小化（3,030 → 607 ページ）されるため、走査コストが大幅に減少する。MySQL InnoDB は元々インプレース更新で本体が肥大化していないため、OPTIMIZE TABLE 前後でテーブルサイズは変化しない。",
     "postgres": {
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",

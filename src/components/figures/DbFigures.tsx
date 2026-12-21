@@ -99,8 +99,11 @@ function ClusteredVsHeapSvg() {
       <text x="281" y="224" textAnchor="middle" fontSize="10" fontWeight="600" fill={C.t2}>
         Leaf: PK=208
       </text>
-      <text x="281" y="240" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fill={C.t3}>
-        row: (u=43, amt=450, ...)
+      <text x="281" y="237" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill={C.t3}>
+        row: (u=43, amt=450,
+      </text>
+      <text x="281" y="250" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill={C.t3}>
+        status='pending', ...)
       </text>
 
       {/* Double lookup arrow */}
@@ -174,7 +177,7 @@ function ClusteredVsHeapSvg() {
       <text x="659" y="214" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fill={C.t1}>
         #3: id=105, u=42,
       </text>
-      <text x="659" y="229" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fill={C.t2}>
+      <text x="659" y="229" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill={C.t2}>
         amt=980, status='paid'
       </text>
       <text x="659" y="246" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fill={C.t3}>
@@ -497,27 +500,27 @@ function MvccUndoVsVacuumSvg() {
       </text>
 
       <rect x="420" y="94" width="298" height="36" rx="5" fill={C.dangerSoft} stroke={C.danger} strokeDasharray="4 2" />
-      <text x="432" y="111" fontSize="10" fontFamily="monospace" fill={C.danger}>
+      <text x="432" y="116" fontSize="9" fontFamily="monospace" fill={C.danger}>
         id=1 | price=100 | xmin=201 xmax=202
       </text>
-      <text x="698" y="116" textAnchor="end" fontSize="9.5" fontWeight="700" fill={C.danger}>
+      <text x="710" y="116" textAnchor="end" fontSize="9.5" fontWeight="700" fill={C.danger}>
         Dead Tuple
       </text>
 
       <rect x="420" y="138" width="298" height="36" rx="5" fill={C.warnSoft} stroke={C.warn} strokeDasharray="4 2" />
-      <text x="432" y="155" fontSize="10" fontFamily="monospace" fill={C.warn}>
+      <text x="432" y="160" fontSize="9" fontFamily="monospace" fill={C.warn}>
         id=1 | price=200 | xmin=202 xmax=203
       </text>
-      <text x="698" y="160" textAnchor="end" fontSize="9.5" fontWeight="700" fill={C.warn}>
+      <text x="710" y="160" textAnchor="end" fontSize="9.5" fontWeight="700" fill={C.warn}>
         Dead Tuple
       </text>
 
       <rect x="420" y="182" width="298" height="44" rx="5" fill={C.pgSoft} stroke={C.pg} strokeWidth="1.5" />
-      <text x="432" y="201" fontSize="10" fontFamily="monospace" fontWeight="700" fill={C.t1}>
+      <text x="432" y="201" fontSize="9" fontFamily="monospace" fontWeight="700" fill={C.t1}>
         id=1 | price=300 | xmin=203 xmax=0
       </text>
       <text x="432" y="217" fontSize="9.5" fill={C.pg}>
-        Live Tuple (最新版) — 同一ページに空きがあればHOT更新
+        Live Tuple (最新版) / 同一ページに空きがあればHOT更新
       </text>
 
       <text x="569" y="269" textAnchor="middle" fontSize="10" fill={C.t2}>
@@ -547,11 +550,11 @@ function PartitionPruningSvg() {
       <rect x="12" y="12" width="736" height="226" rx="10" fill={C.l1} stroke={C.l1s} />
 
       {/* Parent router */}
-      <rect x="200" y="26" width="360" height="44" rx="8" fill={C.l2} stroke={C.l2s} />
+      <rect x="150" y="26" width="460" height="44" rx="8" fill={C.l2} stroke={C.l2s} />
       <text x="380" y="45" textAnchor="middle" fontSize="11.5" fontWeight="700" fill={C.t1}>
         親テーブル events_part (RANGE: created_at)
       </text>
-      <text x="380" y="61" textAnchor="middle" fontSize="10" fontFamily="monospace" fill={C.ok}>
+      <text x="380" y="61" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fill={C.ok}>
         WHERE created_at &gt;= '2025-04-01' AND created_at &lt; '2025-05-01'
       </text>
 
@@ -621,7 +624,7 @@ function BufferWalArchSvg() {
       {/* Memory zone */}
       <rect x="12" y="12" width="736" height="126" rx="10" fill={C.l1} stroke={C.l1s} />
       <text x="28" y="34" fontSize="11.5" fontWeight="700" fill={C.t1}>
-        メモリ (RAM) — 高速アクセス
+        メモリ (RAM): 高速アクセス
       </text>
 
       {/* Client TX */}
@@ -663,7 +666,7 @@ function BufferWalArchSvg() {
       {/* Disk zone */}
       <rect x="12" y="154" width="736" height="114" rx="10" fill={C.l1} stroke={C.l1s} />
       <text x="28" y="176" fontSize="11.5" fontWeight="700" fill={C.t1}>
-        ディスク (NVMe / SSD) — 永続化ストレージ
+        ディスク (NVMe / SSD): 永続化ストレージ
       </text>
 
       {/* Data files */}
@@ -691,7 +694,7 @@ function BufferWalArchSvg() {
       </text>
 
       <line x1="625" y1="122" x2="625" y2="182" stroke={C.ok} strokeWidth="2" markerEnd="url(#arr-bw-ok)" />
-      <text x="635" y="150" fontSize="9.5" fontWeight="700" fill={C.ok}>
+      <text x="615" y="150" textAnchor="end" fontSize="9.5" fontWeight="700" fill={C.ok}>
         同期 fsync (COMMIT確定)
       </text>
 
@@ -1042,7 +1045,7 @@ function PartitionDropVsDeleteSvg() {
         OS上のディスク空き容量は 0 GB 回復 (内部断片化のみ)
       </text>
       <text x="191" y="248" textAnchor="middle" fontSize="9.5" fill={C.t2}>
-        直後の巨大 Autovacuum / Purge が数日間 I/O 帯域を圧迫
+        直後の巨大 autovacuum / Purge が数日間 I/O 帯域を圧迫
       </text>
 
       {/* Right: Partition Detach / Drop */}

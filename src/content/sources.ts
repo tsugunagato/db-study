@@ -3,7 +3,7 @@ import type { SourceItem } from '@/types/domain';
 export const SOURCES: SourceItem[] = [
   {
     id: 'mysql-clustered-secondary',
-    title: 'MySQL 8.4 Reference Manual — Clustered and Secondary Indexes',
+    title: 'MySQL 8.4 Reference Manual: Clustered and Secondary Indexes',
     engine: 'mysql',
     version: 'MySQL 8.4',
     url: 'https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html',
@@ -11,7 +11,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'pg-storage-page-layout',
-    title: 'PostgreSQL 17 Documentation — Database Physical Storage & Page Layout',
+    title: 'PostgreSQL 17 Documentation: Database Physical Storage & Page Layout',
     engine: 'postgres',
     version: 'PostgreSQL 17',
     url: 'https://www.postgresql.org/docs/17/storage-page-layout.html',
@@ -19,7 +19,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'mysql-optimization-indexes',
-    title: 'MySQL 8.4 Reference Manual — Multiple-Column Indexes & EXPLAIN Output',
+    title: 'MySQL 8.4 Reference Manual: Multiple-Column Indexes',
     engine: 'mysql',
     version: 'MySQL 8.4',
     url: 'https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html',
@@ -27,7 +27,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'pg-indexes-index-only',
-    title: 'PostgreSQL 17 Documentation — Index-Only Scans and Covering Indexes',
+    title: 'PostgreSQL 17 Documentation: Index-Only Scans and Covering Indexes',
     engine: 'postgres',
     version: 'PostgreSQL 17',
     url: 'https://www.postgresql.org/docs/17/indexes-index-only-scans.html',
@@ -35,7 +35,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'pg-using-explain',
-    title: 'PostgreSQL 17 Documentation — Using EXPLAIN',
+    title: 'PostgreSQL 17 Documentation: Using EXPLAIN',
     engine: 'postgres',
     version: 'PostgreSQL 17',
     url: 'https://www.postgresql.org/docs/17/using-explain.html',
@@ -43,7 +43,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'mysql-explain-analyze',
-    title: 'MySQL 8.4 Reference Manual — Obtaining Execution Plan Information (EXPLAIN)',
+    title: 'MySQL 8.4 Reference Manual: Obtaining Execution Plan Information (EXPLAIN)',
     engine: 'mysql',
     version: 'MySQL 8.4',
     url: 'https://dev.mysql.com/doc/refman/8.4/en/explain-output.html',
@@ -51,7 +51,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'mysql-innodb-mvcc-locking',
-    title: 'MySQL 8.4 Reference Manual — InnoDB Multi-Versioning & Locking',
+    title: 'MySQL 8.4 Reference Manual: InnoDB Multi-Versioning & Locking',
     engine: 'mysql',
     version: 'MySQL 8.4',
     url: 'https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html',
@@ -59,7 +59,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'pg-mvcc-vacuum',
-    title: 'PostgreSQL 17 Documentation — Concurrency Control (MVCC) & Routine Vacuuming',
+    title: 'PostgreSQL 17 Documentation: Concurrency Control (MVCC) & Routine Vacuuming',
     engine: 'postgres',
     version: 'PostgreSQL 17',
     url: 'https://www.postgresql.org/docs/17/routine-vacuuming.html',
@@ -67,7 +67,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'pg-hot-updates',
-    title: 'PostgreSQL 17 Documentation — Heap-Only Tuples (HOT)',
+    title: 'PostgreSQL 17 Documentation: Heap-Only Tuples (HOT)',
     engine: 'postgres',
     version: 'PostgreSQL 17',
     url: 'https://www.postgresql.org/docs/17/storage-hot.html',
@@ -75,7 +75,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'pg-partitioning',
-    title: 'PostgreSQL 17 Documentation — Table Partitioning & Partition Pruning',
+    title: 'PostgreSQL 17 Documentation: Table Partitioning & Partition Pruning',
     engine: 'postgres',
     version: 'PostgreSQL 17',
     url: 'https://www.postgresql.org/docs/17/ddl-partitioning.html',
@@ -83,7 +83,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'mysql-partitioning-ddl',
-    title: 'MySQL 8.4 Reference Manual — Partition Pruning & Online DDL Operations',
+    title: 'MySQL 8.4 Reference Manual: Online DDL Operations',
     engine: 'mysql',
     version: 'MySQL 8.4',
     url: 'https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html',
@@ -91,7 +91,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'pg-wal-config',
-    title: 'PostgreSQL 17 Documentation — Write-Ahead Logging (WAL) & Resource Consumption',
+    title: 'PostgreSQL 17 Documentation: Write-Ahead Logging (WAL) & Resource Consumption',
     engine: 'postgres',
     version: 'PostgreSQL 17',
     url: 'https://www.postgresql.org/docs/17/wal-intro.html',
@@ -99,7 +99,7 @@ export const SOURCES: SourceItem[] = [
   },
   {
     id: 'mysql-buffer-redo',
-    title: 'MySQL 8.4 Reference Manual — InnoDB Buffer Pool & Redo Log',
+    title: 'MySQL 8.4 Reference Manual: InnoDB Buffer Pool & Redo Log',
     engine: 'mysql',
     version: 'MySQL 8.4',
     url: 'https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool.html',

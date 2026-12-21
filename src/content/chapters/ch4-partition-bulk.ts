@@ -18,7 +18,7 @@ export const ch4PartitionBulk: Chapter = {
         },
         {
           type: 'paragraph',
-          text: 'これを解決するのが宣言的パーティショニング（特に日付列によるレンジパーティション）です。論理的には1つのテーブルのまま、物理的には月別・日別の小さなテーブルとインデックスに分割します。古いデータの削除は `DELETE` ではなく `DROP TABLE` / `DROP PARTITION` で一瞬かつ肥大ゼロで完了します。',
+          text: 'これを解決するのが宣言的パーティショニング（特に日付列によるレンジパーティション）です。論理的には1つのテーブルのまま、物理的には月別・日別の小さなテーブルとインデックスに分割します。古いデータの削除は `DELETE` ではなく、PostgreSQLでは `DETACH PARTITION CONCURRENTLY` → `DROP TABLE`、MySQLでは `DROP PARTITION` で無停止かつ肥大ゼロで完了します（手順の詳細は第8章）。',
         },
         {
           type: 'paragraph',
@@ -109,7 +109,7 @@ WHERE date_trunc('month', created_at) = '2025-04-01';`,
       blocks: [
         {
           type: 'paragraph',
-          text: 'サービス無停止でカラム追加やインデックス作成を行うとき、見落とされがちなのが「メタデータロック（Metadata Lock / テーブル定義ロック）」による連鎖ブロックです。',
+          text: 'サービス無停止でカラム追加やインデックス作成を行うとき、見落とされがちなのが「メタデータロック（MDL: Metadata Lock / テーブル定義ロック）」による連鎖ブロックです。',
         },
         {
           type: 'paragraph',
@@ -138,7 +138,7 @@ ALTER TABLE orders
           type: 'callout',
           tone: 'info',
           title: 'テーブル書き換えが起きるDDLを見分ける',
-          body: 'PostgreSQL 11以降では定数DEFAULT付きの `ADD COLUMN` はテーブル書き換えなしで一瞬です。MySQL 8.0/8.4でも `ALGORITHM=INSTANT` で多くのカラム追加が即完了します。一方、データ型の縮小変更や `NOT NULL` の一括検証などは全行スキャン・書き換えを伴うため、事前にステージングで所要時間とロック種別を確認します。',
+          body: 'PostgreSQL 11以降では定数DEFAULT付きの `ADD COLUMN` はテーブル書き換えなしで一瞬です。MySQL 8.0/8.4でも `ALGORITHM=INSTANT` で多くのカラム追加が即完了します。一方、データ型の縮小変更や `NOT NULL` の一括検証などは全行スキャン・書き換えを伴うため、事前にステージングで所要時間とロック種別を確認します。なお、MySQLの `ALGORITHM=INPLACE` であってもテーブル再構築を伴う変更ではマルチTB規模のテーブルで長時間のI/O負荷やレプリケーション遅延を引き起こすため、実務では `gh-ost` などのオンラインスキーマ変更ツールを使います（詳細は第8章）。',
         },
       ],
     },

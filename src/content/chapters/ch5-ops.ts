@@ -87,7 +87,7 @@ export const ch5Ops: Chapter = {
       blocks: [
         {
           type: 'paragraph',
-          text: '読み取りトラフィックが増えると、プライマリ（書き込み用）に加えてリードレプリカ（参照用）を増設するのが定番です。MySQLはBinlog、PostgreSQLはWALをレプリカへ転送して変更を再生します。',
+          text: '読み取りトラフィックが増えると、プライマリ（書き込み用）に加えて参照用のリードレプリカ（Read Replica）を増設するのが定番です。MySQLはBinlog、PostgreSQLはWALをレプリカへ転送して変更を再生します。',
         },
         {
           type: 'paragraph',
@@ -108,6 +108,12 @@ export const ch5Ops: Chapter = {
           tone: 'tip',
           title: '運用の最初の一歩：スロークエリと統計ビューを常時見る',
           body: 'チューニングは推測ではなく観測から始めます。PostgreSQLなら `pg_stat_statements` と `auto_explain`、MySQLなら `performance_schema`（`events_statements_summary_by_digest`）とスロークエリログを有効化し、「合計実行時間が最も大きいクエリ上位5件」から順にEXPLAINで原因を潰すのが最も費用対効果が高い方法です。',
+        },
+        {
+          type: 'callout',
+          tone: 'info',
+          title: '次のステップ：大規模・20TB実務編へ',
+          body: '第6〜9章（大規模・20TB実務編）では、ここまでの物理構造と運用基礎を前提に、メモリに乗り切らないマルチTB規模の階層化・容量削減・無停止運用・クラウドDB設計へ進みます。',
         },
       ],
     },

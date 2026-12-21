@@ -110,7 +110,7 @@
   "after": {
     "label": "PG: 部分インデックス WHERE status = 'queued' / MySQL: 仮想生成列インデックス",
     "sql": "-- PG Partial Index (1% rows stored):\nCREATE INDEX idx_events_queued_partial ON events (created_at) WHERE status = 'queued';\nSELECT id, tenant_id, status, amount, created_at\nFROM events\nWHERE status = 'queued'\nORDER BY created_at ASC\nLIMIT 50;\n\n-- MySQL 8.4 Virtual Generated Column (99% NULL keys still stored in B-Tree):\n-- active_queued_at DATETIME GENERATED ALWAYS AS (IF(status = 'queued', created_at, NULL)) VIRTUAL\nSELECT id, tenant_id, status, amount, created_at\nFROM events\nWHERE active_queued_at >= '2025-01-01 00:00:00'\nORDER BY active_queued_at ASC\nLIMIT 50;",
-    "causalSummary": "PostgreSQL の部分インデックス（WHERE status = 'queued'）は該当 1% の行だけを B-Tree に格納するため索引容量が約 1/40〜1/90 に激減する。一方 MySQL 8.4 は WHERE 付き部分インデックスを持たず、IF(status='queued', created_at, NULL) の仮想生成列インデックスでも InnoDB B-Tree は NULL エントリを全行保持するため容量は大きく減らない。",
+    "causalSummary": "PostgreSQL の部分インデックス（WHERE status = 'queued'）は該当 1% の行だけを B-Tree に格納するため索引容量が 7.76 MB → 64 KB（約 1/124）へ激減する。一方 MySQL 8.4 は WHERE 付き部分インデックスを持たず、IF(status='queued', created_at, NULL) の仮想生成列インデックスでも InnoDB B-Tree は 99% の NULL エントリを保持し続けるため、status 列が抜けた分だけ 5.52 MB → 2.52 MB（約半分）の縮小にとどまる。",
     "postgres": {
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",

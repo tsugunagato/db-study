@@ -6,13 +6,13 @@
 export const SCENARIO_DEFINITIONS = [
   {
     id: 'pagination-offset-vs-keyset',
-    title: 'ページネーション: OFFSET vs キーセット (Cursor)',
+    title: 'ページネーション: OFFSET vs Keyset (Cursor)',
     category: 'インデックスと実行計画',
     chapterId: 'ch2-indexes',
     summary:
-      '深いページに対する OFFSET は先頭から全件を読み捨てるため O(N) で劣化する。複合キーのタプル比較によるキーセットページネーションは B-Tree を直接シークし O(log N) に抑える。',
+      '深いページに対する OFFSET は先頭から全件を読み捨てるため O(N) で劣化する。前ページ末尾の複合キーを WHERE 条件に渡す Keyset ページネーション（PostgreSQL のタプル比較、MySQL の展開形範囲条件）は B-Tree を直接シークし O(log N) に抑える。',
     beforeLabel: 'OFFSET 深ページ走査',
-    afterLabel: 'キーセット (Seek) ページネーション',
+    afterLabel: 'Keyset (Seek) ページネーション',
     beforeCausalSummary:
       'OFFSET 指定行数分をインデックス経由で順に辿って読み捨てるため、ページが深くなるほど読み取りページ数と実行時間が線形に増加する。',
     afterCausalSummary:
@@ -48,32 +48,32 @@ export const SCENARIO_DEFINITIONS = [
     category: 'インデックスと実行計画',
     chapterId: 'ch2-indexes',
     summary:
-      'クエリが参照する列をすべてインデックスに含める（PostgreSQL は INCLUDE + VACUUM、MySQL は複合インデックス）ことで、テーブル本体（ヒープ／クラスタ索引）へのランダム参照を排除できる。',
+      'クエリが参照する列をすべてインデックスに含める（PostgreSQL は INCLUDE + VACUUM、MySQL は複合インデックス）ことで、テーブル本体（ヒープ／クラスタ化インデックス）へのランダム参照を排除できる。',
     beforeLabel: '非カバリングインデックス (tenant_id, status)',
-    afterLabel: 'カバリングインデックス (tenant_id, status) INCLUDE (amount)',
+    afterLabel: 'カバリングインデックス（PG: INCLUDE (amount) / MySQL: (tenant_id, status, amount)）',
     beforeCausalSummary:
-      'amount 列がインデックスに含まれないため、一致行ごとにテーブル本体（ヒープページ）へアクセスして値を取得する必要がある。',
+      'amount 列がインデックスに含まれないため、一致行ごとにテーブル本体（ヒープページ／クラスタ化インデックス）へアクセスして値を取得する必要がある。',
     afterCausalSummary:
-      'amount をリーフに格納し Visibility Map を整備することで、ヒープへ一切戻らず Index-Only Scan で集計を完結できる。',
+      'amount 列をセカンダリインデックスのリーフに含めることで、PostgreSQL では Visibility Map を活用した Index-Only Scan（ヒープ参照ゼロ）、MySQL InnoDB ではクラスタ化インデックスへのダブルルックアップなしの Covering Index Scan で集計を完結できる。',
     takeaways: [
       'PostgreSQL では INCLUDE 句で非キー列をリーフページに付加し、VACUUM による Visibility Map 更新と組み合わせて Heap Fetches = 0 を実現する。',
-      'MySQL InnoDB のセカンダリインデックスは末尾に主キーを自動保持するが、集計対象列を追加することでクラスタ索引へのブックマークルックアップを省ける。',
+      'MySQL InnoDB のセカンダリインデックスは末尾に主キーを自動保持するが、集計対象列を追加することでクラスタ化インデックスへのダブルルックアップを省ける。',
       'ワイドなペイロード列を持つテーブルほど、ヒープページ参照の回避によるバッファ削減効果が大きい。',
     ],
   },
   {
     id: 'mvcc-update-bloat',
-    title: 'MVCC肥大化: 大量UPDATE直後 (Dead Tuples) vs VACUUM後',
+    title: 'MVCC肥大化: 大量UPDATE直後 (デッドタプル) vs VACUUM後',
     category: 'MVCCと肥大化',
     chapterId: 'ch3-mvcc',
     summary:
-      'PostgreSQL の追記型 MVCC では UPDATE ごとに新タプルが書き込まれ旧タプルが Dead Tuple として残留する。テーブル肥大化がスキャンページ数とレイテンシに与える影響を実測する。',
-    beforeLabel: '連続 UPDATE 直後（Dead Tuples 蓄積・肥大化状態）',
+      'PostgreSQL の追記型 MVCC では UPDATE ごとに新タプルが書き込まれ旧タプルがデッドタプルとして残留する。テーブル肥大化がスキャンページ数とレイテンシに与える影響を実測する。',
+    beforeLabel: '連続 UPDATE 直後（デッドタプル蓄積・肥大化状態）',
     afterLabel: 'VACUUM FULL / OPTIMIZE 実行後（コンパクト化）',
     beforeCausalSummary:
-      '複数回の全件 UPDATE により旧バージョンのタプルがヒープ上に蓄積し、実効行数に対して物理ページ数が数倍に膨れ上がる。',
+      'PostgreSQL では複数回の全件 UPDATE によりデッドタプルがヒープ上に蓄積し、実効行数に対して物理ページ数が約5倍（23.67 MB）に膨れ上がる。一方 MySQL InnoDB は旧版を Undo ログへ退避してインプレース更新するため、テーブル本体（5.52 MB）は肥大化しない。',
     afterCausalSummary:
-      'テーブル再構築により Dead Tuples が回収され物理ページ数が最小化されるため、同一クエリの走査コストが大幅に減少する。',
+      'PostgreSQL では VACUUM FULL によるテーブル再構築でデッドタプルが回収され物理ページ数が最小化（3,030 → 607 ページ）されるため、走査コストが大幅に減少する。MySQL InnoDB は元々インプレース更新で本体が肥大化していないため、OPTIMIZE TABLE 前後でテーブルサイズは変化しない。',
     takeaways: [
       'PostgreSQL はヒープ内に旧バージョンを保持する設計のため、autovacuum が追いつかない大量 UPDATE はテーブル肥大化を招く。',
       '通常の VACUUM は空き領域を FSM に登録して再利用可能にするが OS への容量返却は限定的なため、極端な肥大化には VACUUM FULL や pg_repack が必要になる。',
@@ -120,22 +120,22 @@ export const SCENARIO_DEFINITIONS = [
   },
   {
     id: 'brin-vs-btree-footprint',
-    title: 'インデックス容量: B-Tree vs BRIN / 時間順クラスタ主キー',
+    title: 'インデックス容量: B-Tree vs BRIN / 時間順クラスタ化インデックス',
     category: '20TB容量とインデックス',
     chapterId: 'ch7-storage-footprint',
     summary:
-      '時系列追記テーブルに対する全行 B-Tree インデックスは数十億行規模で数百 GB に達し共有バッファを圧迫する。PostgreSQL の BRIN（ブロックレンジ索引）や MySQL InnoDB の時間先行クラスタ主キーにより、索引フットプリントを数十分の1〜ゼロに削減する。',
+      '時系列追記テーブルに対する全行 B-Tree インデックスは数十億行規模で数百 GB に達し共有バッファを圧迫する。PostgreSQL の BRIN（ブロックレンジ索引）や MySQL InnoDB の時間先行クラスタ化インデックスにより、索引フットプリントを数十分の1〜ゼロに削減する。',
     beforeLabel: '標準 B-Tree インデックス (created_at)',
     afterLabel:
-      'PG: BRIN (pages_per_range=32) / MySQL: 時間先行クラスタPK (created_at, id)',
+      'PG: BRIN (pages_per_range=32) / MySQL: 時間先行クラスタ化インデックス (created_at, id)',
     beforeCausalSummary:
-      'B-Tree は全行のキーと TID（MySQL は主キー値）をリーフページに保持するため、20TB 級の追記ログではインデックス単体で数百 GB を消費しバッファキャッシュのヒット率を押し下げる。',
+      'B-Tree は全行のキーと CTID（MySQL は主キー値）をリーフページに保持するため、20TB 級の追記ログではインデックス単体で数百 GB を消費しバッファキャッシュのヒット率を押し下げる。',
     afterCausalSummary:
-      'PostgreSQL の BRIN は連続 32 ページごとの最小・最大値のみを保持するため索引サイズが約 1/50〜1/200 に縮小しつつ Bitmap Index Scan で対象ブロックだけを走査する。BRIN を持たない MySQL InnoDB では (created_at, id) をクラスタ主キーに据えることで、別個のセカンダリ索引（0 B）を不要にしつつ連続リーフ走査に集約できる。',
+      'PostgreSQL の BRIN は連続 32 ページごとの最小・最大値のみを保持するため索引サイズが約 1/50〜1/200 に縮小しつつ Bitmap Index Scan で対象ブロックだけを走査する。BRIN を持たない MySQL InnoDB では (created_at, id) をクラスタ化インデックスに据えることで、別個のセカンダリインデックス（0 B）を不要にしつつ連続リーフ走査に集約できる。',
     takeaways: [
       'PostgreSQL の BRIN は物理格納順と列値の相関（correlation ≈ 1.0）が高い追記型テーブルで劇的な省容量を発揮し、インデックスを常時メモリに乗せられる。',
       'BRIN は行単位ではなくページレンジ単位の粗い絞り込み（Bitmap Index Scan + Recheck）を行うため、更新・削除で物理順序が崩れるテーブルには不向きである。',
-      'MySQL InnoDB には BRIN が存在しないため、時系列ログでは (created_at, id) をクラスタ主キーにしてセカンダリ索引自体を排除する設計が定番となる（主キーの一意性や単一行 ID 参照とのトレードオフを伴う）。',
+      'MySQL InnoDB には BRIN が存在しないため、時系列ログでは (created_at, id) をクラスタ化インデックスにしてセカンダリインデックス自体を排除する設計が定番となる（主キーの一意性や単一行 ID 参照とのトレードオフを伴う）。',
     ],
   },
   {
@@ -151,7 +151,7 @@ export const SCENARIO_DEFINITIONS = [
     beforeCausalSummary:
       '検索対象にならない 99% の archived 行まですべて B-Tree リーフに格納・保守するため、インデックス容量が肥大化しアーカイブ行への追記・更新時にも索引メンテナンス負荷が発生する。',
     afterCausalSummary:
-      "PostgreSQL の部分インデックス（WHERE status = 'queued'）は該当 1% の行だけを B-Tree に格納するため索引容量が約 1/40〜1/90 に激減する。一方 MySQL 8.4 は WHERE 付き部分インデックスを持たず、IF(status='queued', created_at, NULL) の仮想生成列インデックスでも InnoDB B-Tree は NULL エントリを全行保持するため容量は大きく減らない。",
+      "PostgreSQL の部分インデックス（WHERE status = 'queued'）は該当 1% の行だけを B-Tree に格納するため索引容量が 7.76 MB → 64 KB（約 1/124）へ激減する。一方 MySQL 8.4 は WHERE 付き部分インデックスを持たず、IF(status='queued', created_at, NULL) の仮想生成列インデックスでも InnoDB B-Tree は 99% の NULL エントリを保持し続けるため、status 列が抜けた分だけ 5.52 MB → 2.52 MB（約半分）の縮小にとどまる。",
     takeaways: [
       'PostgreSQL の Partial Index は WHERE 条件を満たす行のみを物理格納するため、未処理キュー（1%）のような偏ったワークロードで索引サイズと書き込み時の索引更新コストを同時に削減できる。',
       'MySQL 8.4 には WHERE 句付き部分インデックスがなく、仮想生成列で非対象行を NULL にしても InnoDB B-Tree は NULL キー＋主キーを全行分格納するため、ストレージ削減効果はキー列幅の縮小分にとどまる。',
@@ -164,13 +164,13 @@ export const SCENARIO_DEFINITIONS = [
     category: '20TB無停止運用',
     chapterId: 'ch8-giant-table-ops',
     summary:
-      '月次データの履歴パージを DELETE で実行すると、全行走査・WAL/Undo 大量生成・Dead Tuple 蓄積（PG）やパージスレッド遅延（MySQL）を招く。月次レンジパーティションの DETACH / DROP PARTITION によるメタデータ・ファイル単位の即時回収と比較する。',
-    beforeLabel: '範囲指定 DELETE（行単位の削除・Dead Tuple 発生）',
+      '月次データの履歴パージを DELETE で実行すると、全行走査・WAL/Undo 大量生成・デッドタプル蓄積（PG）やパージスレッド遅延（MySQL）を招く。月次レンジパーティションの DETACH / DROP PARTITION によるメタデータ・ファイル単位の即時回収と比較する。',
+    beforeLabel: '範囲指定 DELETE（行単位の削除・デッドタプル発生）',
     afterLabel: 'PG: DETACH + DROP PARTITION / MySQL: DROP PARTITION',
     beforeCausalSummary:
-      '対象月の全行を走査して1行ずつ削除マーク（PG は xmax 更新と全ページ Dirty 化、MySQL は Undo ログ記録と削除マーク）を行うため、行数に比例して実行時間・WAL/Redo・Dead Tuple が増大し VACUUM 完了まで領域も返却されない。',
+      '対象月の全行を走査して1行ずつ削除マーク（PG は xmax 更新と全ページ Dirty 化、MySQL は Undo ログ記録と削除マーク）を行うため、行数に比例して実行時間・WAL/Redo・デッドタプルが増大し VACUUM 完了まで領域も返却されない。',
     afterCausalSummary:
-      '月次パーティション単位で切り離し・削除（PG は DETACH PARTITION + DROP TABLE、MySQL は DROP PARTITION）を行うことで、行走査・Undo・Dead Tuple を一切発生させずファイルシステムの unlink とカタログ更新だけで瞬時に容量を OS へ返却できる。',
+      '月次パーティション単位で切り離し・削除（PG は DETACH PARTITION + DROP TABLE、MySQL は DROP PARTITION）を行うことで、行走査・Undo・デッドタプルを一切発生させずファイルシステムの unlink とカタログ更新だけで瞬時に容量を OS へ返却できる。',
     takeaways: [
       '大量 DELETE はストレージを即座に空けないばかりか、大量の Dirty ページ書き出しと WAL/Undo 急増で本番クエリの I/O スループットを圧迫する。',
       'PostgreSQL 14+ では ALTER TABLE ... DETACH PARTITION ... CONCURRENTLY を使うことで、親テーブルへの ACCESS EXCLUSIVE ロックを避けつつ無停止で旧パーティションを切り離せる。',
@@ -528,7 +528,7 @@ export function makePendingMysqlSnapshot(variantNote) {
     provenance: 'pending-docker-ci',
     executionTimeMs: 0,
     pagesOrRowsSummary:
-      'MySQL 8.4 実測待機中 — GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます',
+      'MySQL 8.4 実測待機中: GitHub Actions (.github/workflows/benchmark.yml) または docker compose 経由で npm run bench:docker を実行すると実測値が反映されます',
     primaryBottleneck: '未計測 (pending-docker-ci)',
     rawExplain: [
       'MySQL 8.4 EXPLAIN ANALYZE is not yet measured in this local PGlite-only baseline.',

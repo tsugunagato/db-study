@@ -52,7 +52,7 @@ export const GLOSSARY: GlossaryItem[] = [
     engine: 'both',
     category: 'インデックス',
     summary: '複合インデックス (a, b, c) は左端の列から連続して条件指定されたときに効率よくB-Tree探索できるという性質。',
-    contrast: '両エンジン共通の基本原則。PostgreSQLやMySQL 8.0+には先頭列のカーディナリティが低い場合のスキップスキャン最適化もあるが、基本設計は左端一致に従う。',
+    contrast: '両エンジン共通の基本原則。MySQL 8.0+（Index Skip Scan）やPostgreSQL 18+には先頭列のカーディナリティが低い場合のスキップスキャン最適化があるが、PostgreSQL 17には非搭載のため基本設計は左端一致に従う。',
     relatedChapterId: 'ch2-indexes',
   },
   {
@@ -268,7 +268,7 @@ export const GLOSSARY: GlossaryItem[] = [
     engine: 'postgres',
     category: 'インデックス',
     summary: '`CREATE INDEX ... WHERE status = \'failed\'` のように条件を満たす一部の行だけを索引化する機能。希少状態の検索やアクティブ行のみの索引を極小サイズで維持できる。',
-    contrast: 'PostgreSQLは任意のWHERE述語で作成可能。MySQLはWHERE句付きインデックスを持たないため、生成列で対象外をNULLにする等の工夫が必要になる。',
+    contrast: 'PostgreSQLは `IMMUTABLE` なWHERE述語で作成可能。MySQL 8.4はWHERE句付きインデックスを持たず、生成列で対象外をNULLにしてもInnoDBのB+Treeは全NULLエントリを格納するため、実質的な削減にはホットキュー表の分離やパーティショニングが必要になる。',
     relatedChapterId: 'ch7-storage-footprint',
   },
   {
@@ -277,7 +277,7 @@ export const GLOSSARY: GlossaryItem[] = [
     engine: 'postgres',
     category: 'ストレージ',
     summary: 'PostgreSQLが約2KBを超える長大カラム（JSONやテキスト）を別領域へ自動圧縮・分割格納する仕組み（TOAST）と、PostgreSQL 14+で選択可能な高速圧縮アルゴリズム（LZ4）。',
-    contrast: '既定の `pglz` より `lz4` は圧縮・展開CPU負荷が大幅に低い。InnoDBは行フォーマット `DYNAMIC` / `COMPRESSED` やページ圧縮で長大列をオフページ格納する。',
+    contrast: '既定の `pglz` より `lz4` は圧縮・展開CPU負荷が大幅に低い。InnoDBは行フォーマット `DYNAMIC` やテーブルスペース透過圧縮（`COMPRESSION="lz4"`）を使うのが一般的で、`ROW_FORMAT=COMPRESSED` はBuffer Pool二重キャッシュによるメモリ圧迫を避けるため非推奨とされる。',
     relatedChapterId: 'ch7-storage-footprint',
   },
   {
@@ -294,7 +294,7 @@ export const GLOSSARY: GlossaryItem[] = [
     term: 'XID 周回 (Transaction ID Wraparound)',
     engine: 'postgres',
     category: '運用・MVCC',
-    summary: 'PostgreSQLの32ビットトランザクションID（約20億件比較空間）が循環して過去データが未来の行と誤認されるのを防ぐため、古いタプルを凍結（Freeze）し続ける必要がある制約。',
+    summary: 'PostgreSQLの32ビットトランザクションID（約21億件の比較空間）が循環して過去データが未来の行と誤認されるのを防ぐため、古いタプルを凍結（Freeze）し続ける必要がある制約。',
     contrast: 'Freezeが追いつかないとDB全体が書き込み拒否で緊急停止する。InnoDBは6バイト（48ビット）の `DB_TRX_ID` を使うため周回停止問題は実質発生しない。',
     relatedChapterId: 'ch8-giant-table-ops',
   },
@@ -341,7 +341,7 @@ export const GLOSSARY: GlossaryItem[] = [
     category: '運用・可用性',
     summary: 'データファイルやストレージスナップショットを丸ごと保全する物理バックアップと、継続保存したWAL / Binlogを適用して障害直前の任意時刻へ戻すPoint-in-Time Recovery（PITR）。',
     contrast: '20TB環境では `pg_dump` / `mysqldump` による論理リストアはインデックス再構築を含め非現実的な時間がかかるため、物理スナップショット＋PITRが必須となる。',
-    relatedChapterId: 'ch9-cloud-managed-scale',
+    relatedChapterId: 'ch8-giant-table-ops',
   },
   {
     id: 'distributed-log-storage',

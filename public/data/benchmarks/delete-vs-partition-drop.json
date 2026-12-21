@@ -5,9 +5,9 @@
   "chapterId": "ch8-giant-table-ops",
   "datasetSummary": "月次パーティション分割された archive_logs 200,000 行（12ヶ月）から最古月 2025-01（17,060 行）をパージ",
   "before": {
-    "label": "範囲指定 DELETE（行単位の削除・Dead Tuple 発生）",
+    "label": "範囲指定 DELETE（行単位の削除・デッドタプル発生）",
     "sql": "DELETE FROM archive_logs\nWHERE created_at >= TIMESTAMP '2025-01-01 00:00:00'\n  AND created_at < TIMESTAMP '2025-02-01 00:00:00';",
-    "causalSummary": "対象月の全行を走査して1行ずつ削除マーク（PG は xmax 更新と全ページ Dirty 化、MySQL は Undo ログ記録と削除マーク）を行うため、行数に比例して実行時間・WAL/Redo・Dead Tuple が増大し VACUUM 完了まで領域も返却されない。",
+    "causalSummary": "対象月の全行を走査して1行ずつ削除マーク（PG は xmax 更新と全ページ Dirty 化、MySQL は Undo ログ記録と削除マーク）を行うため、行数に比例して実行時間・WAL/Redo・デッドタプルが増大し VACUUM 完了まで領域も返却されない。",
     "postgres": {
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
@@ -97,7 +97,7 @@
   "after": {
     "label": "PG: DETACH + DROP PARTITION / MySQL: DROP PARTITION",
     "sql": "-- PostgreSQL:\nALTER TABLE archive_logs DETACH PARTITION archive_logs_p2025_01;\nDROP TABLE archive_logs_p2025_01;\n\n-- MySQL 8.4:\nALTER TABLE archive_logs DROP PARTITION p202501;",
-    "causalSummary": "月次パーティション単位で切り離し・削除（PG は DETACH PARTITION + DROP TABLE、MySQL は DROP PARTITION）を行うことで、行走査・Undo・Dead Tuple を一切発生させずファイルシステムの unlink とカタログ更新だけで瞬時に容量を OS へ返却できる。",
+    "causalSummary": "月次パーティション単位で切り離し・削除（PG は DETACH PARTITION + DROP TABLE、MySQL は DROP PARTITION）を行うことで、行走査・Undo・デッドタプルを一切発生させずファイルシステムの unlink とカタログ更新だけで瞬時に容量を OS へ返却できる。",
     "postgres": {
       "engine": "postgres",
       "version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1)",
